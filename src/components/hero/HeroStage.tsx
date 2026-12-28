@@ -56,7 +56,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
   const cleaned = live && stage === "cleaned"
 
   useEffect(() => {
-    if (reduced || status === "off") return
+    if (reduced || load || status === "off") return
     const start = () => (supportsWebGL() ? setLoad(true) : setStatus("off"))
     if ("requestIdleCallback" in window) {
       const id = requestIdleCallback(start, { timeout: 1200 })
@@ -64,7 +64,12 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
     }
     const id = setTimeout(start, 300)
     return () => clearTimeout(id)
-  }, [reduced, status])
+  }, [reduced, load, status])
+
+  // Reduced motion can take the scene away and bring it back: the next one starts from its first frame.
+  useEffect(() => {
+    if (live) return () => setStatus((current) => (current === "ready" ? "waiting" : current))
+  }, [live])
 
   useEffect(() => {
     const element = stageRef.current
@@ -94,6 +99,12 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
     <>
       <div ref={stageRef} className="hero-stage" data-scene={phase} aria-hidden="true">
         <div className="hero-still">{children}</div>
+        {/* On narrow screens the legend sits below the fold, so the picture carries its own key. */}
+        <p className="hero-key">
+          {copy.sampleShort}
+          <span data-swatch="reclaim">{cleaned ? copy.back : copy.toFree}</span>
+          <b>{size(SAMPLE.reclaimGb, !cleaned)}</b>
+        </p>
         {live && (
           <SceneBoundary onError={() => setStatus("off")}>
             <Suspense fallback={null}>

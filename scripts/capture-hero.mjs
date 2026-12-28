@@ -88,7 +88,7 @@ await Promise.all(
     if (stage === "stills") {
       await page.addStyleTag({
         content: `html, body { background: transparent !important }
-          .hero > header, .hero-copy, .hero-disk, .hero-label, .hero-still { visibility: hidden !important }
+          .hero > header, .hero-copy, .hero-disk, .hero-label, .hero-key, .hero-still { visibility: hidden !important }
           .hero-canvas { transition: none !important }`,
       })
       const still = async (state) => {

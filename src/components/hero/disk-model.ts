@@ -11,7 +11,7 @@ const unitsAlong = (gb: number) => gb / (DRIVE.side * DRIVE.side)
 export const USED_LENGTH = unitsAlong(SAMPLE.usedGb)
 export const RECLAIM_LENGTH = unitsAlong(SAMPLE.reclaimGb)
 
-export type ItemId = "others" | "temp" | "uv" | "pnpm" | "npm"
+export type ItemId = "biome" | "temp" | "uv" | "pnpm" | "npm"
 
 export interface CachePiece {
   id: ItemId
@@ -33,7 +33,7 @@ type Entry = Pick<CachePiece, "id" | "gb" | "upTo" | "slide" | "label">
 /** Two columns, top to bottom. The second one is the app's "Package managers" group. */
 const LAYOUT: readonly (readonly Entry[])[] = [
   [
-    { id: "others", gb: 8.4, upTo: false, slide: 0.4, label: "top" },
+    { id: "biome", gb: 8.4, upTo: false, slide: 0.4, label: "top" },
     { id: "temp", gb: 2.3, upTo: false, slide: 0.75, label: "bottom" },
   ],
   [

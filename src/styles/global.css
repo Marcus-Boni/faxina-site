@@ -339,11 +339,11 @@
         top: 0.25rem;
         left: 0;
         width: 1px;
-        height: 1.25rem;
+        height: 2rem;
       }
 
       > span {
-        top: 1.75rem;
+        top: 2.5rem;
         left: 0;
         translate: -50% 0;
         text-align: center;
@@ -410,25 +410,48 @@
       gap: 0.5rem;
       color: var(--muted-foreground);
 
-      &::before {
-        content: "";
-        width: 0.625rem;
-        height: 0.625rem;
-        border-radius: 2px;
-        background: var(--disk-used);
-      }
-
-      &[data-swatch="reclaim"]::before {
-        background: var(--disk-reclaim);
-      }
-
-      &[data-swatch="free"]::before {
-        background: var(--disk-free);
-      }
     }
 
     dd {
       font-weight: 600;
+    }
+  }
+
+  .hero-main [data-swatch]::before {
+    content: "";
+    display: inline-block;
+    width: 0.625rem;
+    height: 0.625rem;
+    border-radius: 2px;
+    background: var(--disk-used);
+  }
+
+  .hero-main [data-swatch="reclaim"]::before {
+    background: var(--disk-reclaim);
+  }
+
+  .hero-main [data-swatch="free"]::before {
+    background: var(--disk-free);
+  }
+
+  /* The corner under the drive is always empty. */
+  .hero-key {
+    position: absolute;
+    bottom: 0.75rem;
+    left: clamp(1.25rem, 4vw, 4rem);
+    display: grid;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+    color: var(--muted-foreground);
+    font-variant-numeric: tabular-nums;
+
+    span::before {
+      margin-right: 0.375rem;
+    }
+
+    b {
+      font-weight: 600;
+      color: var(--foreground);
     }
   }
 
@@ -506,6 +529,10 @@
 
     .hero-label {
       display: block;
+    }
+
+    .hero-key {
+      display: none;
     }
 
     .hero-items {

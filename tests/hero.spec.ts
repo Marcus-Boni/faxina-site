@@ -16,17 +16,20 @@ function release(tag: string, size: number) {
   }
 }
 
-/** The still the visitor sees, as "state-theme". */
+/** The stills that are really on screen (chosen, loaded and opaque), as "state-theme". */
 const visibleStill = (page: Page) =>
-  page.locator(".hero-still img").evaluateAll((images) =>
+  page.locator(".hero-still img").evaluateAll((images: HTMLImageElement[]) =>
     images
-      .filter((image) => getComputedStyle(image).display !== "none")
+      .filter((image) => {
+        const opacity = getComputedStyle(image.closest(".hero-still")!).opacity
+        return getComputedStyle(image).display !== "none" && opacity === "1" && image.naturalWidth > 0
+      })
       .map((image) => `${image.dataset.state}-${image.dataset.theme}`),
   )
 
 /** No live scene: the open drive as a picture, its items as a list, no dead button. */
-async function expectStaticHero(page: Page) {
-  await expect.poll(() => visibleStill(page)).toEqual([expect.stringMatching(/^preview-/)])
+async function expectStaticHero(page: Page, theme = "dark") {
+  await expect.poll(() => visibleStill(page)).toEqual([`preview-${theme}`])
   await expect(page.locator(".hero-canvas")).toHaveCount(0)
   await expect(page.locator(".hero-control button")).toBeHidden()
   const list = await page.locator(".hero-items").boundingBox()
@@ -44,10 +47,14 @@ test("the button follows a release newer than the build", async ({ page }) => {
 
 test("the button keeps the build's release when GitHub fails", async ({ page }) => {
   await page.route(GITHUB_API, (route) => route.fulfill({ status: 403, json: {} }))
+  const served = await (await page.request.get("/pt-br/")).text()
+  const href = served.match(/https:[^"&]+\/faxina-v\d+\.\d+\.\d+-windows-x64\.zip/)?.[0]
+  expect(href).toBeTruthy()
   const answered = page.waitForResponse(GITHUB_API)
   await page.goto("/pt-br/")
-  await answered
-  await expect(page.getByTestId("download")).toHaveAttribute("href", /\/faxina-v\d+\.\d+\.\d+-windows-x64\.zip$/)
+  await (await answered).finished()
+  await page.waitForTimeout(500) // room for a wrong update to land
+  await expect(page.getByTestId("download")).toHaveAttribute("href", href!)
 })
 
 test.describe("without JavaScript", () => {
@@ -77,6 +84,19 @@ test.describe("live scene", () => {
     await expectStaticHero(page)
   })
 
+  test("turning reduced motion off brings the scene back", async ({ page }) => {
+    const ready = page.locator('.hero-stage[data-scene="ready"]')
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await page.goto("/")
+    await expect(ready).toBeAttached()
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await expectStaticHero(page)
+    await page.waitForTimeout(1_000) // the renderer drops its context half a second after it unmounts
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await expect(ready).toBeAttached()
+    await expect(page.locator(".hero-control button")).toBeVisible()
+  })
+
   test("no WebGL gets the picture", async ({ page }) => {
     await page.addInitScript(() => {
       HTMLCanvasElement.prototype.getContext = () => null
@@ -84,6 +104,8 @@ test.describe("live scene", () => {
     await page.goto("/")
     await expect(page.locator('.hero-stage[data-scene="off"]')).toBeAttached()
     await expectStaticHero(page)
+    await page.locator("#theme-toggle").click()
+    await expectStaticHero(page, "light")
   })
 
   test("a lost WebGL context falls back to the picture and the first numbers", async ({ page }) => {

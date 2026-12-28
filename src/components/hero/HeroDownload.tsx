@@ -19,7 +19,7 @@ export function HeroDownload({ initialRelease, locale, copy }: HeroDownloadProps
   const date = formatReleaseDate(release.publishedAt, locale)
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4 tabular-nums">
       <div className="flex flex-wrap gap-3">
         <a href={release.downloadUrl} className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")} data-testid="download">
           <DownloadIcon aria-hidden="true" />

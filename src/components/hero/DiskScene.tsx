@@ -56,11 +56,12 @@ function readToken(name: string): Color {
  * The angle is authored; only distance and centering are solved.
  */
 function frameDrive(width: number, height: number) {
-  const narrow = width < 560
+  // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
+  const narrow = !matchMedia("(width >= 64rem)").matches
   const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
   const pad = narrow
     ? { top: 14, right: 14, bottom: 14, left: 14 }
-    : { top: 64, right: 148, bottom: 60, left: 8 }
+    : { top: 64, right: 164, bottom: 60, left: 8 }
   const { length, side } = DRIVE
   const corners = [0, length].flatMap((x) =>
     [0, side].flatMap((y) => [0, side].map((z) => new Vector3(x, y, z))),
@@ -99,6 +100,16 @@ function frameDrive(width: number, height: number) {
     target.addScaledVector(up, ((pad.top + height - pad.bottom) / 2 - (minY + maxY) / 2) * unitsPerPixel)
   }
   return { fov: lens.fov, target, offset: direction.multiplyScalar(distance) }
+}
+
+/** The renderer drops its own context when it unmounts, so this must stop listening first. */
+function ContextGuard({ onLost }: Pick<DiskSceneProps, "onLost">) {
+  const canvas = useThree((state) => state.gl.domElement)
+  useEffect(() => {
+    canvas.addEventListener("webglcontextlost", onLost)
+    return () => canvas.removeEventListener("webglcontextlost", onLost)
+  }, [canvas, onLost])
+  return null
 }
 
 function CameraRig() {
@@ -297,8 +308,12 @@ function Drive({ stage, labelRefs, dark, onReady }: SceneProps) {
 
       const open = clamp01(s - 1)
       const clean = clamp01(s - 2)
+      // The slice hides in gray until the scan reaches it: finding it is what turns it blue.
+      const found = clamp01((scanX - USED_LENGTH) / RECLAIM_LENGTH)
       pieces.current?.children.forEach((child, i) => {
         const piece = CACHE_PIECES[i]
+        const material = (child as Mesh).material as MeshStandardMaterial
+        material.color.lerpColors(colors.used, colors.back, found)
         const order = i / (CACHE_PIECES.length - 1)
         const out = easeOut(staggered(open, order))
         // Cleaning flattens each piece into the wall behind it: matter becomes room.
@@ -348,7 +363,7 @@ function Drive({ stage, labelRefs, dark, onReady }: SceneProps) {
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial color={colors.back} roughness={0.72} />
+            <meshStandardMaterial roughness={0.72} />
           </mesh>
         ))}
       </group>
@@ -397,10 +412,8 @@ export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps)
       gl={{ antialias: true, alpha: true }}
       camera={{ fov: 26, near: 1, far: 200 }}
       style={{ pointerEvents: "none" }}
-      onCreated={({ gl }) => {
-        gl.domElement.addEventListener("webglcontextlost", onLost, { once: true })
-      }}
     >
+      <ContextGuard onLost={onLost} />
       <CameraRig />
       {/* Solved for face brightness: free end 1.0, top 0.8, long side 0.5 of the token color. */}
       <ambientLight intensity={0.66} />

@@ -14,6 +14,7 @@ export interface HeroCopy {
   portable: string
   notes: string
   sample: string
+  sampleShort: string
   inUse: string
   toFree: string
   back: string
@@ -43,13 +44,14 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     portable: "Portable ZIP, no installer",
     notes: "Release notes",
     sample: "Sample data: a 475 GB drive, drawn to scale.",
+    sampleShort: "Sample drive",
     inUse: "In use",
     toFree: "To free",
     back: "Back",
     free: "Free",
     freeBefore: "Free before",
     upTo: "up to",
-    items: { uv: "uv", pnpm: "pnpm", npm: "npm", temp: "Temporary files", others: "Other caches" },
+    items: { uv: "uv", pnpm: "pnpm", npm: "npm", temp: "Temporary files", biome: "Repeated Biome copies" },
     itemsLabel: "What the sample drive can free",
     freeOnDrive: "{size} free on drive C:",
     clean: "Clean this sample",
@@ -69,13 +71,14 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     portable: "ZIP portátil, sem instalador",
     notes: "Notas da versão",
     sample: "Dados de exemplo: um disco de 475 GB, em escala.",
+    sampleShort: "Disco de exemplo",
     inUse: "Em uso",
     toFree: "A liberar",
     back: "De volta",
     free: "Livre",
     freeBefore: "Livre antes",
     upTo: "até",
-    items: { uv: "uv", pnpm: "pnpm", npm: "npm", temp: "Arquivos temporários", others: "Outros caches" },
+    items: { uv: "uv", pnpm: "pnpm", npm: "npm", temp: "Arquivos temporários", biome: "Cópias repetidas do Biome" },
     itemsLabel: "O que dá para liberar no disco de exemplo",
     freeOnDrive: "{size} livres no disco C:",
     clean: "Limpar este exemplo",

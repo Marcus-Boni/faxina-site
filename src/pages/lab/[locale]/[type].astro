@@ -29,4 +29,7 @@ const type = Astro.params.type as keyof typeof TYPES
 <BaseLayout locale={locale} title={`Type ${type.toUpperCase()}`} description={HERO_COPY[locale].description}>
   <style is:inline is:global set:html={`:root { ${TYPES[type]} }`}></style>
   <Hero locale={locale} />
+  <pre class="p-6 font-mono text-sm" data-specimen>%APPDATA%\dev.faxina.app
+.\faxina.exe simulate npm pip | Out-Host
+v0.10.0  17.2 MB  426.6 GB  20.9 GB</pre>
 </BaseLayout>
