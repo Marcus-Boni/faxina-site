@@ -30,7 +30,10 @@ const PITCH = USED_LENGTH / COLUMNS
 const NEVER = -100
 
 interface SceneProps {
-  stage: "preview" | "cleaned"
+  /** Where the story goes on its own clock. Ignored when `progress` drives it. */
+  stage?: "preview" | "cleaned"
+  /** Story position written by the page scroll. The camera then closes in on the free end. */
+  progress?: RefObject<number>
   labelRefs: RefObject<(HTMLElement | null)[]>
   dark: boolean
   onReady: () => void
@@ -55,7 +58,7 @@ function readToken(name: string): Color {
  * Places the lens so the whole drive fits the canvas, whatever its shape, leaving pixels for labels.
  * The angle is authored; only distance and centering are solved.
  */
-function frameDrive(width: number, height: number) {
+function frameDrive(width: number, height: number, from = 0) {
   // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
   const narrow = !matchMedia("(width >= 64rem)").matches
   const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
@@ -63,11 +66,11 @@ function frameDrive(width: number, height: number) {
     ? { top: 14, right: 14, bottom: 14, left: 14 }
     : { top: 64, right: 164, bottom: 60, left: 8 }
   const { length, side } = DRIVE
-  const corners = [0, length].flatMap((x) =>
+  const corners = [from, length].flatMap((x) =>
     [0, side].flatMap((y) => [0, side].map((z) => new Vector3(x, y, z))),
   )
   const lens = new PerspectiveCamera(26, width / height)
-  const target = new Vector3(length * 0.62, side / 2, side / 2)
+  const target = new Vector3(from + (length - from) * 0.62, side / 2, side / 2)
   let distance = 40
   const right = new Vector3()
   const up = new Vector3()
@@ -112,11 +115,17 @@ function ContextGuard({ onLost }: Pick<DiskSceneProps, "onLost">) {
   return null
 }
 
-function CameraRig() {
+/** Where the close shot starts: a few gray columns stay in view, so the slice keeps its context. */
+const CLOSE_FROM = 11.5
+
+function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: boolean }) {
   const { camera, size, invalidate } = useThree()
   const pointer = useRef({ x: 0, y: 0 })
   const lean = useRef({ x: 0, y: 0 })
-  const base = useMemo(() => frameDrive(size.width, size.height), [size.width, size.height])
+  const [whole, close] = useMemo(
+    () => [frameDrive(size.width, size.height), frameDrive(size.width, size.height, CLOSE_FROM)],
+    [size.width, size.height],
+  )
 
   useEffect(() => {
     const onMove = (event: PointerEvent) => {
@@ -135,15 +144,18 @@ function CameraRig() {
     l.x += (pointer.current.x - l.x) * k
     l.y += (pointer.current.y - l.y) * k
 
-    const offset = base.offset.clone().applyAxisAngle(new Vector3(0, 1, 0), l.x * 0.045)
-    offset.y -= l.y * base.offset.length() * 0.025
-    camera.position.copy(base.target).add(offset)
+    const near = closeUp ? easeInOut(clamp01(story.current - 0.6)) : 0
+    const target = whole.target.clone().lerp(close.target, near)
+    const offset = whole.offset.clone().lerp(close.offset, near)
+    offset.applyAxisAngle(new Vector3(0, 1, 0), l.x * 0.045)
+    offset.y -= l.y * offset.length() * 0.025
+    camera.position.copy(target).add(offset)
     const lens = camera as PerspectiveCamera
-    if (lens.fov !== base.fov) {
-      lens.fov = base.fov
+    if (lens.fov !== whole.fov) {
+      lens.fov = whole.fov
       lens.updateProjectionMatrix()
     }
-    camera.lookAt(base.target)
+    camera.lookAt(target)
     camera.updateMatrixWorld()
     if (Math.abs(pointer.current.x - l.x) + Math.abs(pointer.current.y - l.y) > 0.002) invalidate()
   })
@@ -164,14 +176,13 @@ function contactShadow(): CanvasTexture {
   return new CanvasTexture(canvas)
 }
 
-function Drive({ stage, labelRefs, dark, onReady }: SceneProps) {
+function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }: SceneProps & { story: RefObject<number> }) {
   const { gl, camera, size, invalidate } = useThree()
   const blocks = useRef<InstancedMesh>(null)
   const pieces = useRef<Group>(null)
   const niche = useRef<Group>(null)
   const scanLine = useRef<Mesh>(null)
   const target = STORY[stage]
-  const story = useRef<number>(STORY.closed)
   const readyAt = useRef(0)
   const dirty = useRef(true)
 
@@ -276,13 +287,28 @@ function Drive({ stage, labelRefs, dark, onReady }: SceneProps) {
 
   useEffect(() => invalidate(), [target, size, invalidate])
 
+  useEffect(() => {
+    if (!progress) return
+    const wake = () => invalidate()
+    window.addEventListener("scroll", wake, { passive: true })
+    return () => window.removeEventListener("scroll", wake)
+  }, [progress, invalidate])
+
   useFrame((_, rawDelta) => {
     const now = story.current
     if (readyAt.current === 0) {
       readyAt.current = performance.now()
       requestAnimationFrame(onReady)
     }
-    if (now !== target && performance.now() - readyAt.current < HOLD_MS) {
+    if (progress) {
+      const gap = progress.current - now
+      if (gap !== 0) {
+        // Follows the scroll with a short tail, and lands exactly.
+        story.current = Math.abs(gap) < 0.002 ? progress.current : now + gap * (1 - Math.exp(-9 * Math.min(rawDelta, 1 / 30)))
+        dirty.current = true
+        invalidate()
+      }
+    } else if (now !== target && performance.now() - readyAt.current < HOLD_MS) {
       invalidate()
     } else if (now !== target) {
       const forward = target > now
@@ -403,6 +429,7 @@ function Drive({ stage, labelRefs, dark, onReady }: SceneProps) {
 
 export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps) {
   const aim = useMemo(() => new Object3D(), [])
+  const story = useRef<number>(STORY.closed)
   return (
     <Canvas
       flat
@@ -414,7 +441,7 @@ export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps)
       style={{ pointerEvents: "none" }}
     >
       <ContextGuard onLost={onLost} />
-      <CameraRig />
+      <CameraRig story={story} closeUp={Boolean(scene.progress)} />
       {/* Solved for face brightness: free end 1.0, top 0.8, long side 0.5 of the token color. */}
       <ambientLight intensity={0.66} />
       <primitive object={aim} position={[12, 2, 2.5]} />
@@ -433,7 +460,7 @@ export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps)
         shadow-camera-near={1}
         shadow-camera-far={50}
       />
-      <Drive {...scene} />
+      <Drive {...scene} story={story} />
     </Canvas>
   )
 }

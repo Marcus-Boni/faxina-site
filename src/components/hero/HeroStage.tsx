@@ -1,7 +1,8 @@
-import { Component, Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react"
+import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "react"
+import { SceneBoundary } from "@/components/three/SceneBoundary"
+import { useScene } from "@/components/three/use-scene"
 import { Button } from "@/components/ui/button"
 import { useDarkTheme } from "@/hooks/use-dark-theme"
-import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import type { HeroCopy } from "@/i18n/hero"
 import type { Locale } from "@/i18n/config"
 import { CACHE_PIECES, SAMPLE } from "./disk-model"
@@ -10,29 +11,6 @@ import { CACHE_PIECES, SAMPLE } from "./disk-model"
 const DiskScene = lazy(() => import("./DiskScene"))
 
 type Stage = "preview" | "cleaned"
-type SceneStatus = "waiting" | "ready" | "off"
-
-function supportsWebGL(): boolean {
-  try {
-    return Boolean(document.createElement("canvas").getContext("webgl2"))
-  } catch {
-    return false
-  }
-}
-
-class SceneBoundary extends Component<{ onError: () => void; children: ReactNode }, { failed: boolean }> {
-  state = { failed: false }
-  static getDerivedStateFromError() {
-    return { failed: true }
-  }
-  componentDidCatch() {
-    this.props.onError()
-  }
-  render() {
-    return this.state.failed ? null : this.props.children
-  }
-}
-
 interface HeroStageProps {
   locale: Locale
   copy: HeroCopy
@@ -41,56 +19,18 @@ interface HeroStageProps {
 
 /** `children` is the static render shown until, or instead of, the live scene. */
 export function HeroStage({ locale, copy, children }: HeroStageProps) {
-  const reduced = usePrefersReducedMotion()
   const dark = useDarkTheme()
-  const [status, setStatus] = useState<SceneStatus>("waiting")
-  const [load, setLoad] = useState(false)
   const [stage, setStage] = useState<Stage>("preview")
-  const [visible, setVisible] = useState(true)
   const stageRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef<(HTMLElement | null)[]>([])
-
-  const phase: SceneStatus = reduced ? "off" : status
-  const live = load && phase !== "off"
+  const { phase, live, visible, onReady, onLost } = useScene(stageRef)
   // The static picture shows the preview, so the numbers beside it must match.
   const cleaned = live && stage === "cleaned"
 
+  // A scene that comes back must not clean without a new press.
   useEffect(() => {
-    if (reduced || load || status === "off") return
-    const start = () => (supportsWebGL() ? setLoad(true) : setStatus("off"))
-    if ("requestIdleCallback" in window) {
-      const id = requestIdleCallback(start, { timeout: 1200 })
-      return () => cancelIdleCallback(id)
-    }
-    const id = setTimeout(start, 300)
-    return () => clearTimeout(id)
-  }, [reduced, load, status])
-
-  // Reduced motion can take the scene away and bring it back: the next one starts from its first frame.
-  useEffect(() => {
-    if (!live) return
-    return () => {
-      setStatus((current) => (current === "ready" ? "waiting" : current))
-      setStage("preview") // a scene that comes back must not clean without a new press
-    }
+    if (live) return () => setStage("preview")
   }, [live])
-
-  useEffect(() => {
-    const element = stageRef.current
-    if (!element) return
-    let onScreen = true
-    const update = () => setVisible(onScreen && document.visibilityState === "visible")
-    const observer = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting
-      update()
-    })
-    observer.observe(element)
-    document.addEventListener("visibilitychange", update)
-    return () => {
-      observer.disconnect()
-      document.removeEventListener("visibilitychange", update)
-    }
-  }, [])
 
   const number = new Intl.NumberFormat(locale === "pt-br" ? "pt-BR" : "en-US", {
     minimumFractionDigits: 1,
@@ -110,7 +50,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
           <b>{size(SAMPLE.reclaimGb, !cleaned)}</b>
         </p>
         {live && (
-          <SceneBoundary onError={() => setStatus("off")}>
+          <SceneBoundary onError={onLost}>
             <Suspense fallback={null}>
               <div className="hero-canvas">
                 <DiskScene
@@ -118,8 +58,8 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
                   labelRefs={labelRefs}
                   dark={dark}
                   visible={visible}
-                  onReady={() => setStatus("ready")}
-                  onLost={() => setStatus("off")}
+                  onReady={onReady}
+                  onLost={onLost}
                 />
               </div>
             </Suspense>
@@ -148,7 +88,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
           <p className="hero-disk-title">
             {copy.freeOnDrive.replace("{size}", size(cleaned ? SAMPLE.freeGb + SAMPLE.reclaimGb : SAMPLE.freeGb))}
           </p>
-          <div className="hero-control" data-live={live && status === "ready"}>
+          <div className="hero-control" data-live={live && phase === "ready"}>
             <p role="status">{cleaned ? copy.statusCleaned.replace("{size}", size(SAMPLE.reclaimGb)) : copy.statusPreview}</p>
             <Button variant="outline" size="lg" onClick={() => setStage(cleaned ? "preview" : "cleaned")}>
               {cleaned ? copy.restart : copy.clean}
