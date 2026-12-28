@@ -43,6 +43,8 @@ export default defineConfig({
       use: {
         ...devices["Desktop Firefox"],
         viewport,
+        // On Linux, Firefox has WebGL only with a window (the workflow gives it a virtual screen).
+        headless: !ci,
         launchOptions: { firefoxUserPrefs: ci ? { "webgl.force-enabled": true } : {} },
       },
     },
