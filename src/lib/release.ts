@@ -191,6 +191,8 @@ export function formatReleaseDate(isoDate: string, locale: "en" | "pt-br" = "en"
   if (Number.isNaN(date.getTime())) return ""
   return new Intl.DateTimeFormat(locale === "pt-br" ? "pt-BR" : "en-US", {
     dateStyle: "medium",
+    // Same day on the build machine and in every browser, so hydration never mismatches.
+    timeZone: "UTC",
   }).format(date)
 }
 

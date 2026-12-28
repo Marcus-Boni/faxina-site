@@ -40,6 +40,20 @@ const ogImageUrl = ogImage ? absoluteUrl(withBase(ogImage), Astro.site) : undefi
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="dark light" />
     <meta name="theme-color" content={defaultTheme === "dark" ? "#0a0a0a" : "#ffffff"} />
+    {/* Before first paint: restore the saved theme and tell CSS whether the 3D sequence may run. */}
+    <script is:inline>
+      ;(() => {
+        const root = document.documentElement
+        try {
+          const saved = localStorage.getItem("faxina:theme")
+          if (saved === "light" || saved === "dark") root.classList.toggle("dark", saved === "dark")
+        } catch {}
+        document
+          .querySelector('meta[name="theme-color"]')
+          ?.setAttribute("content", root.classList.contains("dark") ? "#0a0a0a" : "#ffffff")
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches) root.dataset.motion = "ok"
+      })()
+    </script>
     <title>{title}</title>
     <meta name="description" content={description} />
 

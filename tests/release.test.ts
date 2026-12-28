@@ -3,6 +3,7 @@ import test from "node:test"
 import {
   compareSemver,
   formatBytes,
+  formatReleaseDate,
   getFallbackRelease,
   isTrustedReleaseUrl,
   parseGitHubReleasePayload,
@@ -134,4 +135,9 @@ test("fallback release snapshot is valid and formatBytes formats per locale", ()
   assert.equal(isTrustedReleaseUrl(fallback.downloadUrl), true)
   assert.match(formatBytes(fallback.assetSizeBytes, "en"), /17\.2 MB/)
   assert.match(formatBytes(fallback.assetSizeBytes, "pt-br"), /17,2 MB/)
+})
+
+test("release date is the same in every time zone", () => {
+  assert.equal(formatReleaseDate("2026-12-28T23:59:00Z", "en"), "Dec 28, 2026")
+  assert.equal(formatReleaseDate("2026-12-28T00:01:00Z", "en"), "Dec 28, 2026")
 })

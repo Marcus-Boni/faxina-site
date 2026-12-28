@@ -1,0 +1,67 @@
+---
+import type { ImageMetadata } from "astro"
+import SiteHeader from "@/components/SiteHeader.astro"
+import { HeroDownload } from "@/components/hero/HeroDownload"
+import { HeroStage } from "@/components/hero/HeroStage"
+import { HERO_COPY } from "@/i18n/hero"
+import type { Locale } from "@/i18n/config"
+import { getLatestRelease } from "@/lib/release"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = HERO_COPY[locale]
+// Release notes can be long and the hero does not show them: keep them out of the island's props.
+const release = { ...(await getLatestRelease()), notes: "" }
+
+// Rendered from the live scene by `node scripts/capture-hero.mjs src/assets/hero "" stills`.
+const renders = import.meta.glob<ImageMetadata>("/src/assets/hero/*.webp", {
+  eager: true,
+  import: "default",
+})
+const render = (state: string, theme: string, shape: string) =>
+  renders[`/src/assets/hero/${state}-${theme}-${shape}.webp`]
+const stills = ["preview", "closed"].flatMap((state) =>
+  ["dark", "light"].map((theme) => ({
+    state,
+    theme,
+    wide: render(state, theme, "wide"),
+    narrow: render(state, theme, "narrow"),
+  })),
+)
+---
+
+<div class="hero">
+  <SiteHeader locale={locale} themeLabel={copy.themeToggle} />
+  <main class="hero-main">
+    <div class="hero-copy page-gutter">
+      <h1>
+        <span>{copy.headline[0]}</span>{" "}
+        <span>{copy.headline[1]}</span>
+      </h1>
+      <p class="hero-lead">{copy.lead}</p>
+      <HeroDownload client:load initialRelease={release} locale={locale} copy={copy} />
+    </div>
+    <HeroStage client:load locale={locale} copy={copy}>
+      {
+        stills.map(({ state, theme, wide, narrow }) => (
+          <picture>
+            <source media="(width >= 64rem)" srcset={wide.src} />
+            <img
+              src={narrow.src}
+              width={narrow.width}
+              height={narrow.height}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              data-state={state}
+              data-theme={theme}
+            />
+          </picture>
+        ))
+      }
+    </HeroStage>
+  </main>
+</div>

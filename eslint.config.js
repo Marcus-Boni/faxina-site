@@ -22,4 +22,9 @@ export default defineConfig([
       "react-refresh/only-export-components": "off",
     },
   },
+  {
+    // Three.js objects are mutated inside the frame loop by design; React never renders from them.
+    files: ["src/components/hero/DiskScene.tsx"],
+    rules: { "react-hooks/immutability": "off" },
+  },
 ])

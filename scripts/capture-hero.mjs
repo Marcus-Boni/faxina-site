@@ -1,0 +1,128 @@
+// Captures the hero from a running server: node scripts/capture-hero.mjs <outDir> [route] [stage]
+// route has no leading slash (e.g. pt-br/): Git Bash rewrites arguments that start with one.
+// stage: preview (default), cleaned, or stills, which renders the fallback images in src/assets/hero
+// from the live scene (run it again after changing the scene).
+// Every shot uses a fixed GitHub response, not the live API.
+import { mkdir, readFile, writeFile } from "node:fs/promises"
+import path from "node:path"
+import { chromium } from "@playwright/test"
+import sharp from "sharp"
+
+const [outDir = "qa/hero", route = "", stage = "preview"] = process.argv.slice(2)
+const origin = process.env.BASE ?? "http://localhost:4321"
+const only = process.env.ONLY // e.g. ONLY=1440x900-dark
+
+const fallback = JSON.parse(
+  await readFile(new URL("../src/data/release-fallback.json", import.meta.url), "utf8"),
+)
+const release = {
+  tag_name: fallback.tag,
+  draft: false,
+  prerelease: false,
+  published_at: fallback.publishedAt,
+  assets: [
+    { name: fallback.assetName, size: fallback.assetSizeBytes, browser_download_url: fallback.downloadUrl },
+  ],
+}
+
+const sizes = [
+  [1440, 900],
+  [390, 844],
+]
+const shots = sizes
+  .flatMap(([width, height]) =>
+    ["dark", "light"].map((theme) => ({ width, height, theme, name: `${width}x${height}-${theme}` })),
+  )
+  .filter((shot) => !only || shot.name === only)
+
+await mkdir(outDir, { recursive: true })
+const browser = await chromium.launch({
+  channel: "chromium",
+  args: [
+    "--enable-gpu",
+    "--ignore-gpu-blocklist",
+    ...(process.platform === "win32" ? ["--use-angle=d3d11"] : []),
+  ],
+})
+
+// The scene writes the label opacity itself: 1 means the pieces are open.
+const open = () => document.querySelector(".hero-label")?.style.opacity === "1"
+
+// Written after every shot: a new file in src makes the dev server reload the open pages.
+const stills = []
+let failed = false
+await Promise.all(
+  shots.map(async ({ width, height, theme, name }) => {
+    const page = await browser.newPage({
+      viewport: { width, height },
+      hasTouch: width < 600,
+      deviceScaleFactor: width < 600 ? 2 : stage === "stills" ? 1.5 : 1,
+    })
+    page.on("pageerror", (error) => {
+      failed = true
+      console.error(name, "page error:", error.message)
+    })
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        failed = true
+        console.error(name, "console error:", message.text())
+      }
+    })
+    await page.route("https://api.github.com/**", (r) => r.fulfill({ json: release }))
+    await page.addInitScript((t) => localStorage.setItem("faxina:theme", t), theme)
+    if (stage === "stills") {
+      // Stop the page's own frames once the scene is up, to photograph the drive before it opens.
+      await page.addInitScript(() => {
+        const raf = window.requestAnimationFrame.bind(window)
+        window.requestAnimationFrame = (callback) =>
+          raf((time) => (window.__freeze ? window.__held.push(callback) : callback(time)))
+        window.__held = []
+        new MutationObserver(() => {
+          if (!window.__opened && document.querySelector('.hero-stage[data-scene="ready"]'))
+            window.__freeze = window.__opened = true
+        }).observe(document, { subtree: true, attributes: true, attributeFilter: ["data-scene"] })
+      })
+    }
+    await page.goto(`${origin}/${route}`)
+    await page.locator('.hero-stage[data-scene="ready"]').waitFor({ state: "attached", timeout: 15_000 })
+    if (stage === "stills") {
+      await page.addStyleTag({
+        content: `html, body { background: transparent !important }
+          .hero > header, .hero-copy, .hero-disk, .hero-label, .hero-still { visibility: hidden !important }
+          .hero-canvas { transition: none !important }`,
+      })
+      const still = async (state) => {
+        const png = await page.locator(".hero-stage").screenshot({ omitBackground: true })
+        const file = path.join(outDir, `${state}-${theme}-${width < 600 ? "narrow" : "wide"}.webp`)
+        stills.push([file, await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toBuffer()])
+      }
+      await still("closed")
+      await page.evaluate(() => {
+        window.__freeze = false
+        for (const callback of window.__held.splice(0)) requestAnimationFrame(callback)
+      })
+      await page.waitForFunction(open, null, { timeout: 15_000 })
+      await still("preview")
+      console.log(name, "stills ok")
+      return
+    }
+    await page.waitForFunction(open, null, { timeout: 15_000 })
+    if (stage === "cleaned") {
+      await page.locator(".hero-control button").click()
+      await page.waitForTimeout(1_800) // the clean phase lasts 0.8 s
+    }
+    await page.waitForTimeout(600) // CSS fades
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    if (overflow > 0) {
+      failed = true
+      console.error(name, `horizontal overflow: ${overflow}px`)
+    }
+    await page.screenshot({ path: path.join(outDir, `${name}${stage === "cleaned" ? "-cleaned" : ""}.png`) })
+    console.log(name, "ok")
+  }),
+)
+await browser.close()
+await Promise.all(stills.map(([file, data]) => writeFile(file, data)))
+if (failed) process.exitCode = 1

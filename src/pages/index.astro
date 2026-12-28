@@ -1,56 +1,11 @@
 ---
+import Hero from "@/components/hero/Hero.astro"
+import { HERO_COPY } from "@/i18n/hero"
 import BaseLayout from "@/layouts/BaseLayout.astro"
-import { localePath, withBase } from "@/i18n/config"
-import { formatBytes, getLatestRelease } from "@/lib/release"
 
-const release = await getLatestRelease()
-const sizeLabel = formatBytes(release.assetSizeBytes, "en")
+const { title, description } = HERO_COPY["en"]
 ---
 
-<BaseLayout
-  locale="en"
-  title="Faxina — Disk cleaner for developers on Windows"
-  description="Finds the caches your dev tools leave behind, previews exactly what goes, and deletes only what you confirm. Native, built with Rust and Rune."
->
-  <main class="mx-auto flex min-h-svh max-w-2xl flex-col justify-center gap-6 px-6 py-16">
-    <div class="flex items-center gap-3">
-      <img src={withBase("brand/icon.svg")} alt="Faxina" width="40" height="40" />
-      <div>
-        <h1 class="text-2xl font-semibold tracking-tight">Faxina</h1>
-        <p class="text-sm text-muted-foreground">
-          Scaffold ready &middot; Latest release detected:
-          <span class="font-mono text-brand-blue-text tabular-nums">{release.tag}</span>
-          {sizeLabel && <span class="tabular-nums"> ({sizeLabel})</span>}
-        </p>
-      </div>
-    </div>
-
-    <p class="text-sm text-muted-foreground">
-      Base architecture initialized (Astro, React, TypeScript, Tailwind CSS v4, shadcn/ui + 6
-      registries, Three.js/R3F, Motion, GSAP, Lenis, local MengTo 3D skills, and automatic GitHub
-      Releases sync). Follow <code class="font-mono text-foreground">brief/PROMPT.md</code> to build
-      the presentation landing page.
-    </p>
-
-    <div class="flex flex-wrap items-center gap-3 text-sm">
-      <a
-        href={release.downloadUrl}
-        class="inline-flex h-10 items-center rounded-md bg-primary px-4 font-medium text-primary-foreground"
-      >
-        Download {release.tag}
-      </a>
-      <a
-        href={release.releaseUrl}
-        class="inline-flex h-10 items-center rounded-md border border-border px-4 text-foreground"
-      >
-        GitHub Release
-      </a>
-      <a
-        href={localePath("pt-br")}
-        class="inline-flex h-10 items-center px-2 text-muted-foreground underline underline-offset-4"
-      >
-        Versão em português
-      </a>
-    </div>
-  </main>
+<BaseLayout locale="en" title={title} description={description}>
+  <Hero locale="en" />
 </BaseLayout>

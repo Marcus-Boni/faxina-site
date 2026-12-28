@@ -8,7 +8,7 @@ English is served at `/` and Brazilian Portuguese at `/pt-br/`.
 
 - **Framework:** Astro 7 (static output, islands architecture) + React 19 + TypeScript (strict)
 - **Styling & UI:** Tailwind CSS v4 + shadcn/ui (`base-nova`, Lucide icons) with 6 registries pre-configured in `components.json` (`@react-bits`, `@skiper-ui`, `@componentry`, `@kokonutui`, `@bklit`, `@animate-ui`)
-- **3D & Motion:** Three.js + React Three Fiber + Drei, Motion, GSAP (`@gsap/react`), Lenis
+- **3D & Motion:** Three.js + React Three Fiber + Drei, Motion. Scroll is the browser's own: one scroll engine, no smooth-scroll library
 - **Testing & Quality:** ESLint 10, Prettier (Astro + Tailwind plugins), `astro check`, Node unit tests, Playwright (Chromium desktop/mobile, Firefox, WebKit)
 
 ## Commands
@@ -59,7 +59,6 @@ Before keeping any registry component, verify its license, `prefers-reduced-moti
 | `src/styles/global.css` | Faxina v0.10.0 design tokens (dark & light) and motion curves |
 | `src/i18n/config.ts` | Bilingual routing (`en` / `pt-br`), `BASE_URL` and `hreflang` helpers |
 | `src/hooks/use-prefers-reduced-motion.ts` | Live `prefers-reduced-motion` subscription hook |
-| `src/components/motion/SmoothScroll.tsx` | Optional Lenis + GSAP unified ticker wrapper |
 | `src/assets/app/` | Real v0.10.0 desktop screenshots (`limpeza-dark.png`, `cleanup-light.png`) |
 | `public/brand/` | Real v0.10.0 vector/raster brand marks (`icon.svg`, `icon-small.svg`, `icon.png`) |
 | `.agents/skills/` & `.claude/skills/` | Curated project-local 3D, motion, and QA skills from `MengTo/Skills` (gitignored) |
