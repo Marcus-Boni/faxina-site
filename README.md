@@ -1,36 +1,74 @@
-# Astro + React + TypeScript + shadcn/ui
+# Faxina Site
 
-This is a template for a new Astro project with React, TypeScript, and shadcn/ui.
+Official presentation and download website for [Faxina](https://github.com/Marcus-Boni/faxina) — a native disk cleaner for developers on Windows, built with Rust and Rune.
 
-## Adding components
+English is served at `/` and Brazilian Portuguese at `/pt-br/`.
 
-To add components to your app, run the following command:
+## Stack
 
-```bash
-npx shadcn@latest add button
+- **Framework:** Astro 7 (static output, islands architecture) + React 19 + TypeScript (strict)
+- **Styling & UI:** Tailwind CSS v4 + shadcn/ui (`base-nova`, Lucide icons) with 6 registries pre-configured in `components.json` (`@react-bits`, `@skiper-ui`, `@componentry`, `@kokonutui`, `@bklit`, `@animate-ui`)
+- **3D & Motion:** Three.js + React Three Fiber + Drei, Motion, GSAP (`@gsap/react`), Lenis
+- **Testing & Quality:** ESLint 10, Prettier (Astro + Tailwind plugins), `astro check`, Node unit tests, Playwright (Chromium desktop/mobile, Firefox, WebKit)
+
+## Commands
+
+```powershell
+pnpm install
+pnpm dev                    # http://localhost:4321
+pnpm build                  # Static build to dist/ (fetches latest GitHub Release at build time)
+pnpm preview                # Preview dist/
+pnpm typecheck              # astro check
+pnpm lint                   # eslint .
+pnpm test:unit              # Release parser & security unit tests
+pnpm test:e2e               # Playwright cross-browser suite
+pnpm check                  # Full typecheck + lint + unit tests + production build
 ```
 
-This will place the ui components in the `src/components` directory.
+## Automatic GitHub Release Sync
 
-## Using components
+Every version badge, `.zip` download link, file size, `SHA256SUMS` link, `gh attestation verify` command, and release notes reference comes automatically from `Marcus-Boni/faxina` GitHub Releases via a 3-layer strategy:
 
-To use the components in your app, import them in an `.astro` file:
+1. **Build-time fetch (`src/lib/release.ts`):** `getLatestRelease()` queries `https://api.github.com/repos/Marcus-Boni/faxina/releases/latest` during `astro build` (using `GITHUB_TOKEN` when available in CI), enforces strict stable SemVer (`vX.Y.Z`, rejecting drafts and prereleases) and a strict `https://github.com/Marcus-Boni/faxina/releases/` URL allowlist, and falls back to `src/data/release-fallback.json` if offline or rate-limited.
+2. **Client-side live revalidation (`src/lib/release-client.ts`):** `useLatestRelease(initialRelease)` quietly checks the exact same GitHub Releases endpoint in the browser (cached 15 minutes in `sessionStorage`, zero layout shift) so visitors see a newly published version immediately even before the next static deploy.
+3. **Automated CI rebuild (`.github/workflows/sync-release.yml`):** Supports `repository_dispatch` (`type: faxina-release`), daily scheduled rebuilds, and `workflow_dispatch`. Once this site is hosted, publish a release event from `Marcus-Boni/faxina` (or trigger your host's deploy hook) to refresh the static HTML and Open Graph metadata automatically.
 
-```astro
----
-import { Button } from "@/components/ui/button"
----
+## Adding Registry Components
 
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width" />
-    <title>Astro App</title>
-  </head>
-  <body>
-    <div class="grid h-screen place-items-center content-center">
-      <Button>Button</Button>
-    </div>
-  </body>
-</html>
+All six component registries from `brief/TOOLBOX.md` are configured in `components.json`:
+
+```powershell
+pnpm dlx shadcn@latest add button
+pnpm dlx shadcn@latest add @react-bits/SplitText-TS-TW
+pnpm dlx shadcn@latest add @skiper-ui/skiper40
+pnpm dlx shadcn@latest add @componentry/<name>
+pnpm dlx shadcn@latest add @kokonutui/<name>
+pnpm dlx shadcn@latest add @bklit/<name>
+pnpm dlx shadcn@latest add @animate-ui/<name>
+```
+
+Before keeping any registry component, verify its license, `prefers-reduced-motion` support, bundle weight, and replace its styles with Faxina's tokens in `src/styles/global.css`.
+
+## Project Structure
+
+| Path | Purpose |
+| --- | --- |
+| `src/lib/release.ts` | Build-time GitHub Releases fetcher, SemVer & URL validator, formatting helpers |
+| `src/lib/release-client.ts` | Browser live-sync hook (`useLatestRelease`) with 15-min `sessionStorage` cache |
+| `src/data/release-fallback.json` | Offline fallback snapshot (seeded from real `v0.10.0` release data) |
+| `src/styles/global.css` | Faxina v0.10.0 design tokens (dark & light) and motion curves |
+| `src/i18n/config.ts` | Bilingual routing (`en` / `pt-br`), `BASE_URL` and `hreflang` helpers |
+| `src/hooks/use-prefers-reduced-motion.ts` | Live `prefers-reduced-motion` subscription hook |
+| `src/components/motion/SmoothScroll.tsx` | Optional Lenis + GSAP unified ticker wrapper |
+| `src/assets/app/` | Real v0.10.0 desktop screenshots (`limpeza-dark.png`, `cleanup-light.png`) |
+| `public/brand/` | Real v0.10.0 vector/raster brand marks (`icon.svg`, `icon-small.svg`, `icon.png`) |
+| `.agents/skills/` & `.claude/skills/` | Curated project-local 3D, motion, and QA skills from `MengTo/Skills` (gitignored) |
+| `brief/` | Complete execution prompt (`PROMPT.md`) and front-end toolbox (`TOOLBOX.md`, gitignored) |
+
+## Deployment
+
+Build outputs static files to `dist/`. Provide `SITE_URL` for canonical, `hreflang`, sitemap, and Open Graph URLs (and `--base` if hosted under a subpath):
+
+```powershell
+$env:SITE_URL="https://faxina.example"; pnpm build
 ```

@@ -1,0 +1,53 @@
+name: Sync Latest Faxina Release & Build
+
+on:
+  workflow_dispatch:
+  repository_dispatch:
+    types: [faxina-release]
+  schedule:
+    # Daily check in case a release was published without dispatching a webhook
+    - cron: "0 12 * * *"
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: faxina-site-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck, lint and unit tests
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm test:unit
+
+      - name: Build static site with latest GitHub release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SITE_URL: ${{ vars.SITE_URL || 'http://localhost:4321' }}
+        run: pnpm build
+
+      - name: Upload built site artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: faxina-site-dist
+          path: dist/
+          retention-days: 7

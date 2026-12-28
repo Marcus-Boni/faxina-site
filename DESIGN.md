@@ -1,0 +1,129 @@
+---
+name: Faxina, the presentation site
+description: Neutral precision surfaces where blue is strictly the space that comes back.
+colors:
+  dark:
+    background: "#0a0a0a"
+    sidebar: "#0f0f0f"
+    surface: "#171717"
+    elevated: "#262626"
+    text: "#fafafa"
+    muted: "#a3a3a3"
+    blue-bar: "#3b82f6"
+    blue-text: "#60a5fa"
+    primary-button: "#2563eb"
+    primary-foreground: "#ffffff"
+    disk-used: "#6b6b6b"
+    disk-free: "#303030"
+    danger: "#ef4444"
+    warning: "#f59e0b"
+  light:
+    background: "#ffffff"
+    sidebar: "#fafafa"
+    surface: "#ffffff"
+    elevated: "#f5f5f5"
+    border: "#e5e5e5"
+    divider: "#ededed"
+    text: "#0a0a0a"
+    muted: "#525252"
+    blue-bar: "#2563eb"
+    blue-text: "#1d4ed8"
+    primary-button: "#2563eb"
+    primary-foreground: "#ffffff"
+    disk-used: "#a3a3a3"
+    disk-free: "#e2e2e2"
+    danger: "#dc2626"
+    warning: "#b45309"
+rounded:
+  default: "8px"
+  sm: "6px"
+  xs: "4px"
+---
+
+# Design System: Faxina Site (Base Constitution)
+
+> **Status:** Seeded directly from Faxina v0.10.0 (`../faxina/DESIGN.md` and `crates/app/src/theme.rs`). During Phase 1 (Art Direction), the build agent finalizes web typography, 3D lighting/materials, and section architecture, then updates this file via `impeccable` (`document`).
+
+## Thesis
+
+**Azul é o espaço que volta.** ("Blue is the space that comes back.")
+
+The product and its site live in restrained, surgical neutrals — near-black and slate grays in dark mode, crisp white and cool neutral grays in light mode. Blue appears **only** on what is being reclaimed, the primary action, active selection, and keyboard focus. Looking at the blue means immediately seeing the gain.
+
+## Visual Centerpiece
+
+In the desktop app, the centerpiece is the **real-scale disk bar** (used, to reclaim in blue, free; and after cleaning, the reclaimed slice stays visible in blue as "Returned / De volta") alongside the **Explore treemap** where blue marks what Clean up can remove.
+
+On this presentation site, the 3D WebGL experience translates that exact physical truth into space: tactile, architectural storage geometry / disk sectors / cache blocks that scan, separate, preview, and convert heavy neutral clutter into clean reclaimed `#3b82f6` / `#2563eb` volume — grounded, engineering-grade, never cartoonish or cyberpunk neon.
+
+## Color System (Locked to Faxina v0.10.0)
+
+Defined in `src/styles/global.css` as CSS custom properties and Tailwind v4 `@theme inline` tokens:
+
+| Role | Dark | Light | Token |
+| --- | --- | --- | --- |
+| Background | `#0a0a0a` | `#ffffff` | `--background` |
+| Deep / Sidebar | `#0f0f0f` | `#fafafa` | `--sidebar` |
+| Surface | `#171717` | `#ffffff` | `--surface` / `--card` |
+| Elevated / Hover | `#262626` | `#f5f5f5` | `--surface-elevated` / `--secondary` |
+| Border | `rgb(255 255 255 / 12%)` | `#e5e5e5` | `--border` |
+| Divider | `rgb(255 255 255 / 8%)` | `#ededed` | `--divider` |
+| Primary text | `#fafafa` | `#0a0a0a` | `--foreground` |
+| Secondary text | `#a3a3a3` | `#525252` | `--muted-foreground` |
+| Blue (bar / 3D reclaimed volume) | `#3b82f6` | `#2563eb` | `--brand-blue` / `--disk-reclaim` |
+| Blue (inline text / links) | `#60a5fa` | `#1d4ed8` | `--brand-blue-text` |
+| Primary button | `#2563eb` / `#ffffff` | `#2563eb` / `#ffffff` | `--primary` / `--primary-foreground` |
+| Disk bar: in use | `#6b6b6b` | `#a3a3a3` | `--disk-used` |
+| Disk bar: free | `#303030` | `#e2e2e2` | `--disk-free` |
+| Danger (data loss / error) | `#ef4444` | `#dc2626` | `--destructive` |
+| Warning / attention | `#f59e0b` | `#b45309` | `--warning` |
+
+### Color Rules
+- Text over blue always uses `--primary` (`#2563eb`) with `#ffffff` ink (5.2:1 contrast in both themes), never `--disk-reclaim` (`#3b82f6`).
+- Color is never the sole signal: risk, data loss, and errors always carry text or an icon. Minimum contrast 4.5:1.
+- Never introduce a second accent color (no purple, cyan, emerald, or rainbow gradients).
+
+## Brand Mark
+
+- Solid white broom tilted 45° inside a rounded `#2563eb` square.
+- `public/brand/icon.svg`: detailed version with bristle cuts, for sizes `>= 32px`.
+- `public/brand/icon-small.svg` (also `public/favicon.svg`): simplified silhouette with thicker handle for `< 32px`.
+- Never place the broom inside a fake glow, never recolor it, and never replace it with emojis.
+
+## Typography (Starting Point — Finalized in Phase 1)
+
+- Self-hosted via `@fontsource*` or local font files only (zero Google Fonts CDN calls to honor Faxina's privacy posture).
+- Clean sans-serif display + body pairing (currently seeded with `@fontsource-variable/geist` as neutral placeholder; Phase 1 explores and locks the final typographic system).
+- **Mandatory numeric rule:** All sizes in GB/MB, versions, dates, and counts use `tabular-nums` (`font-variant-numeric: tabular-nums`), right-aligned in lists/tables.
+- Monospace exclusively for paths (`%APPDATA%\dev.faxina.app`), CLI commands (`faxina simulate`), SHA-256 hashes, and `gh attestation verify`.
+
+## Shape & Surfaces
+
+- Base radius: `8px` (`--radius`), `6px` small, `4px` xs.
+- **Border OR shadow — never both.** Prefer crisp 1px borders (`--border`) and hairline dividers (`--divider`) over drop shadows.
+- Lists are ruled rows with dividers, not repetitive card grids. Never nest cards inside cards.
+- One clear blue primary button per screen/section viewport.
+
+## Motion Grammar (Emil Kowalski + Faxina App)
+
+- Curves already defined in `src/styles/global.css`:
+  - `--ease-out: cubic-bezier(0.23, 1, 0.32, 1)` (entrances, UI responses)
+  - `--ease-in-out: cubic-bezier(0.77, 0, 0.175, 1)` (on-screen morphing/movement)
+  - `--ease-drawer: cubic-bezier(0.32, 0.72, 0, 1)` (drawers/sheets)
+- Button press feedback: `scale(0.97)` on `:active`, `~120–160ms`.
+- Hover states: color/border only, short, gated with `@media (hover: hover) and (pointer: fine)`.
+- Disk bar & counters: non-bouncy, interruptible spring.
+- Modals/dialogs: `scale(0.97) -> 1` + opacity (`~220ms`), exit slightly faster than enter. Never `scale(0)`.
+- Keyboard-triggered actions (like `Ctrl+K` demo or instant tab jumps): zero sluggish animation.
+- `prefers-reduced-motion: reduce`: drop spatial/3D motion cleanly; keep color and opacity transitions only; provide static high-res renders for 3D views.
+
+## Hard Don'ts (Carried Over from Faxina v0.10.0 + Impeccable)
+
+- No gradient text (`bg-clip-text text-transparent` headlines).
+- No decorative glassmorphism (`backdrop-blur` cards for decoration).
+- No neon/colored glow halos or purple/indigo "AI landing page" lighting.
+- No small uppercase eyebrow pill above every section heading, and no `01 / 02 / 03` decorative chapter numbers.
+- No giant vanity stat counters or invented numbers/testimonials.
+- No emojis used as UI icons (use Lucide icons or custom crisp SVGs).
+- No red alarm aesthetics trying to scare the user into downloading.
+- No third-party fonts, analytics, or external scripts.
