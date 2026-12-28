@@ -141,7 +141,7 @@ test("both languages have the same sections, and link to each other", async ({ p
   await page.getByRole("link", { name: "Português" }).first().click()
   await expect(page).toHaveURL(/\/pt-br\/$/)
   await expect(page.locator("html")).toHaveAttribute("lang", "pt-BR")
-  expect(await shape()).toBe(english)
+  await expect.poll(shape).toBe(english)
   await page.getByRole("link", { name: "English" }).first().click()
   await expect(page.locator("html")).toHaveAttribute("lang", "en")
 })

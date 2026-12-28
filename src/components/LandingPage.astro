@@ -20,7 +20,7 @@ const { locale } = Astro.props
 const { title, description, themeToggle } = HERO_COPY[locale]
 ---
 
-<BaseLayout locale={locale} title={title} description={description}>
+<BaseLayout locale={locale} title={title} description={description} ogImage={`og/${locale}.jpg`}>
   <SiteHeader locale={locale} themeLabel={themeToggle} />
   <main>
     <Hero locale={locale} />

@@ -502,7 +502,9 @@
 
     .hero-copy {
       gap: 1.5rem;
-      align-self: center;
+      /* Centered by arithmetic (header, text and disk bar heights), so it holds still while the page arrives. */
+      margin-top: max(0px, (100svh - 4rem - 35rem - 8rem) / 2);
+      align-self: start;
       grid-area: 1 / 1;
       padding-block: 1rem 2rem;
 

@@ -52,8 +52,9 @@ const stills = ["preview", "closed"].flatMap((state) =>
               width={narrow.width}
               height={narrow.height}
               alt=""
-              loading="lazy"
-              decoding="async"
+              {...state === "closed" && theme === "dark"
+                ? { fetchpriority: "high" }
+                : { loading: "lazy", decoding: "async" }}
               data-state={state}
               data-theme={theme}
             />
