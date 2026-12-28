@@ -68,7 +68,11 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
 
   // Reduced motion can take the scene away and bring it back: the next one starts from its first frame.
   useEffect(() => {
-    if (live) return () => setStatus((current) => (current === "ready" ? "waiting" : current))
+    if (!live) return
+    return () => {
+      setStatus((current) => (current === "ready" ? "waiting" : current))
+      setStage("preview") // a scene that comes back must not clean without a new press
+    }
   }, [live])
 
   useEffect(() => {

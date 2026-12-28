@@ -89,12 +89,27 @@ test.describe("live scene", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await page.goto("/")
     await expect(ready).toBeAttached()
+    await page.locator(".hero-control button").click()
+    await expect(page.locator(".hero-disk-title")).toContainText("48.4 GB")
     await page.emulateMedia({ reducedMotion: "reduce" })
     await expectStaticHero(page)
     await page.waitForTimeout(1_000) // the renderer drops its context half a second after it unmounts
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await expect(ready).toBeAttached()
     await expect(page.locator(".hero-control button")).toBeVisible()
+    await expect(page.locator(".hero-disk-title")).toContainText("27.5 GB")
+  })
+
+  test("a visit that starts with reduced motion can turn the scene on", async ({ page, viewport }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" })
+    await page.goto("/")
+    await expectStaticHero(page)
+    await page.emulateMedia({ reducedMotion: "no-preference" })
+    await expect(page.locator('.hero-stage[data-scene="ready"]')).toBeAttached()
+    // On wide screens the live labels replace the list.
+    const list = await page.locator(".hero-items").boundingBox()
+    if (viewport!.width >= 1024) expect(list?.width).toBe(1)
+    else expect(list?.width).toBeGreaterThan(200)
   })
 
   test("no WebGL gets the picture", async ({ page }) => {
