@@ -5,6 +5,7 @@ import {
   formatBytes,
   formatReleaseDate,
   getFallbackRelease,
+  getLatestRelease,
   isTrustedReleaseUrl,
   parseGitHubReleasePayload,
   parseSemver,
@@ -151,4 +152,11 @@ test("fallback release snapshot is valid and formatBytes formats per locale", ()
 test("release date is the same in every time zone", () => {
   assert.equal(formatReleaseDate("2026-12-28T23:59:00Z", "en"), "Dec 28, 2026")
   assert.equal(formatReleaseDate("2026-12-28T00:01:00Z", "en"), "Dec 28, 2026")
+})
+
+test("a deploy stops when GitHub does not give the release, instead of using the saved one", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response("{}", { status: 403 }))
+  process.env.REQUIRE_LIVE_RELEASE = "1"
+  t.after(() => delete process.env.REQUIRE_LIVE_RELEASE)
+  await assert.rejects(getLatestRelease(), /latest release/)
 })

@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      actions: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      minor-and-patch: { update-types: [minor, patch] }
+    ignore:
+      # The 3D scene is tuned to this pair; update them together, by hand, and retake the pictures.
+      - dependency-name: three
+      - dependency-name: "@types/three"
+      - dependency-name: "@react-three/*"

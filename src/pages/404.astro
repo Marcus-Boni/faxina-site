@@ -1,0 +1,22 @@
+---
+import { buttonVariants } from "@/components/ui/button"
+import { localePath, withBase } from "@/i18n/config"
+import BaseLayout from "@/layouts/BaseLayout.astro"
+---
+
+{/* One file answers for every address that does not exist, so it speaks both languages. */}
+<BaseLayout locale="en" title="Page not found · Faxina" description="This page does not exist.">
+  <main class="page-gutter flex min-h-svh flex-col items-start justify-center gap-10 py-16">
+    <img src={withBase("brand/icon.svg")} alt="" width="48" height="48" />
+    <div>
+      <h1 class="text-3xl font-semibold tracking-tight">Page not found</h1>
+      <p class="mt-2 mb-5 text-muted-foreground">The address may be wrong, or the page has moved.</p>
+      <a href={localePath("en")} class={buttonVariants({ size: "xl" })}>Go to the home page</a>
+    </div>
+    <div lang="pt-BR">
+      <h2 class="text-3xl font-semibold tracking-tight">Página não encontrada</h2>
+      <p class="mt-2 mb-5 text-muted-foreground">O endereço pode estar errado, ou a página mudou de lugar.</p>
+      <a href={localePath("pt-br")} class={buttonVariants({ size: "xl", variant: "outline" })}>Ir para a página inicial</a>
+    </div>
+  </main>
+</BaseLayout>

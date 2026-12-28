@@ -195,6 +195,7 @@ let cachedBuildReleasePromise: Promise<FaxinaRelease> | null = null
  * Build-time loader for Astro pages.
  * Memoized per build process so multi-locale builds only hit GitHub once,
  * and falls back cleanly to src/data/release-fallback.json when offline or rate-limited.
+ * With REQUIRE_LIVE_RELEASE it fails instead, so a deploy never puts an older version back on the air.
  */
 export function getLatestRelease(): Promise<FaxinaRelease> {
   if (cachedBuildReleasePromise) return cachedBuildReleasePromise
@@ -234,7 +235,12 @@ export function getLatestRelease(): Promise<FaxinaRelease> {
     } catch {
       return fallback
     }
-  })()
+  })().then((release) => {
+    if (process.env.REQUIRE_LIVE_RELEASE && release.source === "fallback") {
+      throw new Error("GitHub did not return a valid latest release: not building with the saved one.")
+    }
+    return release
+  })
 
   return cachedBuildReleasePromise
 }

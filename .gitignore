@@ -27,6 +27,7 @@ brief/
 .claude/skills/
 skills-lock.json
 CLAUDE.local.md
+.impeccable/
 
 # visual QA captures and test results
 qa/

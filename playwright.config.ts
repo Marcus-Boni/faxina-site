@@ -19,6 +19,8 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   outputDir: "qa/results",
   workers: 3,
+  forbidOnly: Boolean(process.env.CI),
+  retries: process.env.CI ? 2 : 0,
   fullyParallel: true,
   timeout: 60_000,
   expect: { timeout: 15_000 },

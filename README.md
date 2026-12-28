@@ -1,5 +1,11 @@
 # Faxina Site
 
+[![Site](https://github.com/Marcus-Boni/faxina-site/actions/workflows/site.yml/badge.svg)](https://github.com/Marcus-Boni/faxina-site/actions/workflows/site.yml)
+
+**[marcus-boni.github.io/faxina-site](https://marcus-boni.github.io/faxina-site/)**
+
+![The Faxina page: a drive in gray, with the caches that can be deleted in blue](public/og/en.jpg)
+
 Official presentation and download website for [Faxina](https://github.com/Marcus-Boni/faxina) — a native disk cleaner for developers on Windows, built with Rust and Rune.
 
 English is served at `/` and Brazilian Portuguese at `/pt-br/`.
@@ -39,11 +45,11 @@ Every version badge, `.zip` download link, file size, `SHA256SUMS` link, `gh att
 
 1. **Build-time fetch (`src/lib/release.ts`):** `getLatestRelease()` queries `https://api.github.com/repos/Marcus-Boni/faxina/releases/latest` during `astro build` (using `GITHUB_TOKEN` when available in CI), enforces strict stable SemVer (`vX.Y.Z`, rejecting drafts and prereleases) and a strict `https://github.com/Marcus-Boni/faxina/releases/` URL allowlist, and falls back to `src/data/release-fallback.json` if offline or rate-limited.
 2. **Client-side live revalidation (`src/lib/release-client.ts`):** `useLatestRelease(initialRelease)` quietly checks the exact same GitHub Releases endpoint in the browser (cached 15 minutes in `sessionStorage`, zero layout shift) so visitors see a newly published version immediately even before the next static deploy.
-3. **Automated CI rebuild (`.github/workflows/sync-release.yml`):** Supports `repository_dispatch` (`type: faxina-release`), daily scheduled rebuilds, and `workflow_dispatch`. Once this site is hosted, publish a release event from `Marcus-Boni/faxina` (or trigger your host's deploy hook) to refresh the static HTML and Open Graph metadata automatically.
+3. **Daily rebuild (`.github/workflows/site.yml`):** Puts the new release in the static HTML. It can also be started by hand (`gh workflow run site.yml`). A deploy sets `REQUIRE_LIVE_RELEASE`, so it fails instead of publishing the saved fallback.
 
 ## Adding Registry Components
 
-All six component registries from `brief/TOOLBOX.md` are configured in `components.json`:
+Six component registries are configured in `components.json`:
 
 ```powershell
 pnpm dlx shadcn@latest add button
@@ -72,13 +78,19 @@ Before keeping any registry component, verify its license, `prefers-reduced-moti
 | `src/hooks/use-prefers-reduced-motion.ts` | Live `prefers-reduced-motion` subscription hook |
 | `src/assets/app/` | Real v0.10.0 desktop screenshots (`limpeza-dark.png`, `cleanup-light.png`) |
 | `public/brand/` | Real v0.10.0 vector/raster brand marks (`icon.svg`, `icon-small.svg`, `icon.png`) |
-| `.agents/skills/` & `.claude/skills/` | Curated project-local 3D, motion, and QA skills from `MengTo/Skills` (gitignored) |
-| `brief/` | Complete execution prompt (`PROMPT.md`) and front-end toolbox (`TOOLBOX.md`, gitignored) |
 
 ## Deployment
 
-Build outputs static files to `dist/`. Provide `SITE_URL` for canonical, `hreflang`, sitemap, and Open Graph URLs (and `--base` if hosted under a subpath):
+Every push to `main` is checked, tested in four browsers, and published to GitHub Pages. Pull requests get the same tests and are not published.
+
+To host it elsewhere, set `SITE_URL` to the whole public address, folder included. It feeds the links, canonical, `hreflang`, sitemap, and Open Graph URLs; the static files go to `dist/`:
 
 ```powershell
 $env:SITE_URL="https://faxina.example"; pnpm build
 ```
+
+A custom domain set in the repository's Pages settings is picked up by the next deploy, with no change here.
+
+## License
+
+[MIT](LICENSE)
