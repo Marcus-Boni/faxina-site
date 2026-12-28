@@ -7,6 +7,7 @@ import { fill, type DemoCopy } from "@/i18n/demo"
 import {
   GOALS,
   GROUPS,
+  INITIAL,
   canQuick,
   driveOf,
   freedBy,
@@ -39,12 +40,14 @@ export function CleanView(props: ViewProps) {
   return <Preview {...props} />
 }
 
-/** The button that opened this stage is gone, so the focus moves to its title. */
-function Title({ children }: { children: ReactNode }) {
+/** The button that opened this stage is gone, so the focus moves to its title. Not when the window only came into view. */
+function Title({ still = false, children }: { still?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLHeadingElement>(null)
   useEffect(() => {
     const active = document.activeElement
+    if (still) return
     if (!active || active === document.body) ref.current?.focus({ preventScroll: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only how the stage opened matters
   }, [])
   return <h3 ref={ref} tabIndex={-1}>{children}</h3>
 }
@@ -92,7 +95,7 @@ function status({ state, copy, size }: ViewProps): string {
   return [
     fill(copy.goalShort, { left: size(goal.missing), want }),
     goal.closing > 0 && fill(copy.goalClosing, { size: size(goal.closing) }),
-    copy.goalRest,
+    !goal.more && copy.goalRest,
   ].filter(Boolean).join(" ")
 }
 
@@ -107,7 +110,7 @@ function List(props: ViewProps) {
   return (
     <>
       <div className="app-head">
-        <Title>{fill(copy.freeOn, { size: size(driveOf(state).now) })}</Title>
+        <Title still={state === INITIAL}>{fill(copy.freeOn, { size: size(driveOf(state).now) })}</Title>
         <DriveBar {...props} />
         <div className="app-tools">
           <label className="app-search">
@@ -148,21 +151,18 @@ function List(props: ViewProps) {
           return (
             <section key={group} className="app-group">
               <header>
-                <h4>
-                  <label>
-                    {bulk.length > 0 ? (
-                      <Check
-                        label={`${copy.selectAll}: ${copy.groups[group]}`}
-                        checked={on === bulk.length}
-                        partial={some && on < bulk.length}
-                        onChange={() => dispatch({ type: "bulk", ids: bulk.map((item) => item.id) })}
-                      />
-                    ) : (
-                      <span className="app-check" />
-                    )}
-                    {copy.groups[group]}
-                  </label>
-                </h4>
+                {bulk.length > 0 ? (
+                  <Check
+                    id={`demo-${group}`}
+                    label={`${copy.selectAll}: ${copy.groups[group]}`}
+                    checked={on === bulk.length}
+                    partial={some && on < bulk.length}
+                    onChange={() => dispatch({ type: "bulk", ids: bulk.map((item) => item.id) })}
+                  />
+                ) : (
+                  <span className="app-check" />
+                )}
+                <h4>{bulk.length > 0 ? <label htmlFor={`demo-${group}`}>{copy.groups[group]}</label> : copy.groups[group]}</h4>
                 {total > 0 && <span>{size(total)}</span>}
               </header>
               <ul>
@@ -236,7 +236,8 @@ function List(props: ViewProps) {
 
 const count = (n: number, copy: DemoCopy) => (n === 1 ? copy.count.one : fill(copy.count.many, { n }))
 
-function Check({ label, checked, partial = false, disabled, onChange }: {
+function Check({ id, label, checked, partial = false, disabled, onChange }: {
+  id?: string
   label?: string
   checked: boolean
   partial?: boolean
@@ -249,7 +250,7 @@ function Check({ label, checked, partial = false, disabled, onChange }: {
   }, [partial])
   return (
     <span className="app-check">
-      <input ref={ref} type="checkbox" aria-label={label} checked={checked} disabled={disabled} onChange={onChange} />
+      <input ref={ref} id={id} type="checkbox" aria-label={label} checked={checked} disabled={disabled} onChange={onChange} />
     </span>
   )
 }
@@ -317,7 +318,11 @@ function Confirm({ dispatch, copy, opener, gain, losses }: ConfirmProps) {
 
   return (
     // The second click of a double click on "Delete" lands here: it is not an answer.
-    <div className="app-scrim" onClick={(event) => event.target === event.currentTarget && event.detail < 2 && close()}>
+    <div
+      className="app-scrim"
+      onMouseDown={(event) => event.target === event.currentTarget && event.preventDefault()} // the focus stays in the question
+      onClick={(event) => event.target === event.currentTarget && event.detail < 2 && close()}
+    >
       <div
         role="alertdialog"
         tabIndex={-1} // keeps the focus, and Escape, inside after a click on the text

@@ -34,7 +34,7 @@ export const ITEMS = [
   { id: "target", group: "projects", gb: 4, risk: "rebuild", idleDays: 35, run: `${HOME}\\projetos\\api-pagamentos\\target` },
   { id: "modules", group: "projects", gb: 0.2, risk: "rebuild", idleDays: 107, run: `${HOME}\\projetos\\loja\\node_modules` },
   { id: "edge", group: "browsers", gb: 5.5, risk: "safe", closeFirst: "Microsoft Edge", run: `${HOME}\\AppData\\Local\\Microsoft\\Edge` },
-  { id: "docker", group: "docker", gb: 0, risk: "rebuild", shown: "blocked" },
+  { id: "docker", group: "docker", gb: 0, risk: "loss", shown: "blocked" },
   { id: "claude", group: "ai", gb: 3.2, risk: "loss", run: `${HOME}\\.claude\\projects` },
   { id: "avd", group: "android", gb: 6.5, risk: "loss", shown: "guide" },
   { id: "old", group: "look", gb: 1.9, risk: "loss", shown: "guide" },
@@ -49,7 +49,7 @@ export const DRIVE = { total: 475, free: 27.5 }
 export const GOALS = [10, 20, 30] as const
 
 /** What the preview runs, in the app's order (engine.rs `rank`): folders, commands, pnpm after the projects that link to it, Recycle Bin. */
-const RUN_ORDER: readonly DemoItemId[] = ["edge", "claude", "gradle", "target", "modules", "temp", "npm", "uv", "pnpm", "bin"]
+const RUN_ORDER: readonly DemoItemId[] = ["edge", "claude", "gradle", "modules", "target", "temp", "npm", "uv", "pnpm", "bin"]
 
 export type View = "clean" | "explore" | "history" | "checkup"
 export type Stage = "list" | "preview" | "confirm" | "cleaning" | "report"
@@ -112,25 +112,27 @@ export const isQuick = (state: DemoState) => {
   )
 }
 
+/** What a goal may still take: exact sizes, nothing that loses data, and nothing the visitor took out. */
+const candidates = (state: DemoState, picked: readonly DemoItemId[]) =>
+  itemsLeft(state).filter((item) => inBulk(item) && runs(item) && !item.estimate && !has(picked, item) && !has(state.refused, item))
+
 /** Where the goal stands, counting only exact sizes. `closing` is what waits for a program to close. */
 export function goalStatus(state: DemoState) {
   if (state.goal === null) return null
   const counted = sum(pickedItems(state).filter((item) => !item.estimate))
   const closing = sum(itemsLeft(state).filter((item) => inBulk(item) && item.closeFirst && !has(state.picked, item)))
-  return { target: state.goal, missing: Math.max(0, round(state.goal - counted)), closing }
+  return { target: state.goal, missing: Math.max(0, round(state.goal - counted)), closing, more: candidates(state, state.picked).length > 0 }
 }
 
 function aim(state: DemoState, target: number): DemoState {
   const picked = without(state.picked, state.byGoal)
   let counted = sum(ALL.filter((item) => picked.includes(item.id) && !item.estimate))
-  const candidates = itemsLeft(state)
-    .filter((item) => inBulk(item) && runs(item) && !item.estimate && !picked.includes(item.id) && !has(state.refused, item))
-    .sort(
-      (a, b) =>
-        Number(a.risk !== "safe") - Number(b.risk !== "safe") || (b.idleDays ?? 0) - (a.idleDays ?? 0) || b.gb - a.gb,
-    )
+  const next = candidates(state, picked).sort(
+    (a, b) =>
+      Number(a.risk !== "safe") - Number(b.risk !== "safe") || (b.idleDays ?? 0) - (a.idleDays ?? 0) || b.gb - a.gb,
+  )
   const byGoal: DemoItemId[] = []
-  for (const item of candidates) {
+  for (const item of next) {
     if (counted >= target) break
     byGoal.push(item.id)
     counted = round(counted + item.gb)

@@ -46,6 +46,10 @@
     overflow-wrap: anywhere;
   }
 
+  .catalog td span > code {
+    color: inherit;
+  }
+
   /* Shown only while it holds the keyboard focus. */
   .skip-link:not(:focus) {
     position: absolute;
@@ -70,8 +74,13 @@
     left: 0.5rem;
   }
 
-  :is(#content, #catalog):focus {
-    outline: none;
+  /* Titles, not whole sections: a click on plain text inside a focusable box would take the keyboard to its start. */
+  :is(#content, #catalog) {
+    scroll-margin-top: 6rem;
+
+    &:focus {
+      outline: none;
+    }
   }
 
   /* ---- How a cleanup runs ---- */
@@ -189,6 +198,14 @@
       line-height: 1.15;
       letter-spacing: -0.015em;
     }
+  }
+
+  /* What the whole story was for. */
+  [data-chapter="report"] .story-quote b {
+    margin-bottom: 0.25rem;
+    font-size: clamp(1.75rem, 1.3rem + 1.6vw, 2.5rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
   }
 
   /* Only the live sequence needs room to run. */
@@ -349,6 +366,10 @@
   @media (width < 64rem) {
     .catalog :is(table, tbody, tr, tbody th, td) {
       display: block;
+    }
+
+    .catalog small {
+      font-size: 0.875rem;
     }
 
     .catalog thead tr {

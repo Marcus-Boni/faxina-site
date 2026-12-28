@@ -24,7 +24,7 @@ const { title, description, themeToggle } = HERO_COPY[locale]
 <BaseLayout locale={locale} title={title} description={description} ogImage={`og/${locale}.jpg`}>
   <a class="skip-link" href="#content">{SITE_COPY[locale].skip.content}</a>
   <SiteHeader locale={locale} themeLabel={themeToggle} />
-  <main id="content" tabindex="-1">
+  <main>
     <Hero locale={locale} />
     <Story locale={locale} />
     <Demo locale={locale} />

@@ -5,7 +5,7 @@ import { fill } from "@/i18n/demo"
 import { APPDATA, LOCAL, LOOSE, type SampleFolder } from "@/lib/sample-folders"
 import { layouts, mapStyle } from "@/lib/squarify"
 import type { ViewProps } from "./CleanView"
-import { ITEMS } from "./demo-state"
+import { DRIVE, ITEMS, driveOf, type DemoItemId } from "./demo-state"
 
 const FILES = [
   ["docker_data.vhdx", "C:\\Users\\ana\\AppData\\Local\\Docker", 24.2],
@@ -151,18 +151,29 @@ function Rows({ rows }: { rows: readonly (readonly string[])[] }) {
   )
 }
 
-export function HistoryView({ copy, size, months }: ViewProps & { months: readonly { label: string; gb: number }[] }) {
+/** The items of `copy.history.rows`, in that order. */
+const REFILLS: readonly DemoItemId[] = ["edge", "uv", "temp", "npm"]
+
+export function HistoryView({ state, copy, size, months: before }: ViewProps & { months: readonly { label: string; gb: number }[] }) {
   const text = copy.history
+  // What the visitor cleaned here counts too, in the current month, which comes first.
+  const freed = driveOf(state).now - DRIVE.free
+  const months = before.map((month, i) => (i === 0 ? { ...month, gb: month.gb + freed } : month))
   const largest = Math.max(...months.map((month) => month.gb))
   const [paceTitle, pace, paceDetail] = text.pace
   return (
     <div className="app-scroll app-read" tabIndex={0} role="region" aria-label={copy.nav.history}>
-      <h3>{text.title}</h3>
+      <h3>{fill(text.title, { size: size(months.reduce((total, month) => total + month.gb, 0)) })}</h3>
       <p>{text.note}</p>
-      <h4>{paceTitle}</h4>
-      <Rows rows={[[pace, paceDetail, ""]]} />
+      {/* As in the app, a cleanup restarts the pace. */}
+      {freed === 0 && (
+        <>
+          <h4>{paceTitle}</h4>
+          <Rows rows={[[pace, paceDetail, ""]]} />
+        </>
+      )}
       <h4>{text.again}</h4>
-      <Rows rows={text.rows} />
+      <Rows rows={text.rows.map(([name, detail, now], i) => [name, detail, state.gone.includes(REFILLS[i]) ? "" : now])} />
       <h4>{text.monthly}</h4>
       <dl className="months">
         {months.map((month) => (

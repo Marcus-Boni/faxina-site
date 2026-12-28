@@ -159,6 +159,14 @@ test("the keyboard can skip to the content and past the demo", async ({ page, br
   await expect(page.locator("#catalog")).toBeFocused()
 })
 
+test("after a click on plain text, Tab goes on from there", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari leaves buttons out of the Tab order unless the system asks for them")
+  await page.goto("/")
+  await page.locator(".safety p").first().click()
+  await page.keyboard.press("Tab")
+  await expect(page.locator(".cli .command-copy").first()).toBeFocused()
+})
+
 test("large text on a small phone never cuts the page", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 })
   await answer(page, release("v2027.1228.15304"))

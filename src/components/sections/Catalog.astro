@@ -10,8 +10,8 @@ interface Props {
 const copy = SITE_COPY[Astro.props.locale].catalog
 ---
 
-<section id="catalog" tabindex="-1" class="catalog page-gutter" aria-labelledby="catalog-title">
-  <h2 id="catalog-title">{copy.title}</h2>
+<section class="catalog page-gutter" aria-labelledby="catalog">
+  <h2 id="catalog" tabindex="-1">{copy.title}</h2>
   <p class="section-lead">{copy.lead}</p>
   <table>
     <thead>

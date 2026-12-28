@@ -121,9 +121,45 @@ test("the question survives a double click, and Escape closes it after a click o
   await app.getByRole("button", { name: /^Delete up to/ }).dblclick()
   const question = app.getByRole("alertdialog")
   await expect(question).toBeVisible()
+  await expect(question.getByRole("button", { name: "Cancel" })).toBeFocused()
+  await page.keyboard.press("Escape")
+  await expect(question).toHaveCount(0)
+  await app.getByRole("button", { name: /^Delete up to/ }).click()
   await question.getByText("Files do not go to the Recycle Bin").click()
   await page.keyboard.press("Escape")
   await expect(question).toHaveCount(0)
+})
+
+test("select all never takes what loses data", async ({ page }) => {
+  const app = await openDemo(page)
+  const windows = app.getByRole("checkbox", { name: "Select all: Windows" })
+  await windows.click()
+  await expect(app.getByRole("checkbox", { name: /^Temporary files/ })).not.toBeChecked()
+  await windows.click()
+  await expect(app.getByRole("checkbox", { name: /^Temporary files/ })).toBeChecked()
+  await expect(app.getByRole("checkbox", { name: /^Recycle Bin/ })).not.toBeChecked()
+  await expect(app.getByRole("heading", { name: "Windows", exact: true })).toBeVisible()
+})
+
+test("the window takes the keyboard only when the visitor uses it", async ({ page }) => {
+  await openDemo(page)
+  await page.waitForTimeout(500) // time enough for a wrong focus to show
+  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY")
+})
+
+test("the history counts what the visitor just cleaned", async ({ page }) => {
+  const app = await openDemo(page)
+  await app.getByRole("button", { name: "History" }).click()
+  await expect(app).toContainText("If the pace continues")
+  await app.getByRole("button", { name: "Clean up", exact: true }).click()
+  await app.getByRole("button", { name: "Preview cleanup" }).click()
+  await app.getByRole("button", { name: /^Delete up to/ }).click()
+  await app.getByRole("button", { name: "Delete for good" }).click()
+  await expect(app.getByRole("heading", { name: "20.9 GB back" })).toBeVisible()
+  await app.getByRole("button", { name: "History" }).click()
+  await expect(app.getByRole("heading", { name: "47.2 GB freed since Oct 2026" })).toBeVisible()
+  await expect(app).not.toContainText("1.6 GB now")
+  await expect(app).not.toContainText("If the pace continues")
 })
 
 test("the cleanup goes on while the visitor looks at another screen", async ({ page }) => {

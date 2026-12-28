@@ -27,6 +27,13 @@ const visibleStill = (page: Page) =>
       .map((image) => `${image.dataset.state}-${image.dataset.theme}`),
   )
 
+/** Waits for the button first: each failed click makes Playwright scroll the page another way, and off-screen nothing draws. */
+async function clean(page: Page) {
+  const button = page.locator(".hero-control button")
+  await expect(button).toBeVisible()
+  await button.click()
+}
+
 /** No live scene: the open drive as a picture, its items as a list, no dead button. */
 async function expectStaticHero(page: Page, theme = "dark") {
   await expect.poll(() => visibleStill(page)).toEqual([`preview-${theme}`])
@@ -89,7 +96,7 @@ test.describe("live scene", () => {
     await page.emulateMedia({ reducedMotion: "no-preference" })
     await page.goto("/")
     await expect(ready).toBeAttached()
-    await page.locator(".hero-control button").click()
+    await clean(page)
     await expect(page.locator(".hero-disk-title")).toContainText("48.4 GB")
     await page.emulateMedia({ reducedMotion: "reduce" })
     await expectStaticHero(page)
@@ -126,7 +133,7 @@ test.describe("live scene", () => {
   test("a lost WebGL context falls back to the picture and the first numbers", async ({ page }) => {
     await page.goto("/")
     await expect(page.locator('.hero-stage[data-scene="ready"]')).toBeAttached()
-    await page.locator(".hero-control button").click()
+    await clean(page)
     await expect(page.locator(".hero-disk-title")).toContainText("48.4 GB")
     await page.locator(".hero-stage canvas").evaluate((canvas: HTMLCanvasElement) =>
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(),

@@ -74,11 +74,12 @@ function frameDrive(width: number, height: number, left = 8, from = 0) {
   // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
   const narrow = !matchMedia("(width >= 64rem)").matches
   const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
+  const gutter = Math.min(64, Math.max(20, width * 0.04)) // the page's own margin
   const pad = !narrow
     ? { top: 64, right: 164, bottom: 84, left }
     : from // the close shot of a phone carries names; a low screen has no room for them
       ? { top: Math.min(40, height * 0.13), right: 76, bottom: Math.min(52, height * 0.17), left: 14 }
-      : { top: 14, right: 14, bottom: 14, left: 14 }
+      : { top: width < 600 ? 14 : 32, right: gutter, bottom: 14, left: gutter }
   const { length, side } = DRIVE
   const corners = [from, length].flatMap((x) =>
     [0, side].flatMap((y) => [0, side].map((z) => new Vector3(x, y, z))),
@@ -434,7 +435,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       <group ref={niche} visible={false} position-z={side}>
         <mesh position={[USED_LENGTH + 0.02, middle, -middle]} rotation-y={Math.PI / 2}>
           <planeGeometry args={[side, side]} />
-          <meshBasicMaterial color={colors.back} />
+          {/* The gray blocks show through: this is room, not another piece. */}
+          <meshBasicMaterial color={colors.back} transparent opacity={0.5} />
         </mesh>
         <mesh position={[USED_LENGTH + RECLAIM_LENGTH / 2, 0, -middle]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[RECLAIM_LENGTH, side]} />

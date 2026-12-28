@@ -32,7 +32,10 @@ test("a goal stops at the target, starts by what is safe and never takes what lo
   assert.deepEqual(run(EMPTY, { type: "goal", target: 10 }).picked, ["gradle", "temp"])
   const far = run(EMPTY, { type: "goal", target: 30 })
   assert.deepEqual(far.picked, ["gradle", "temp", "npm", "modules", "target"])
-  assert.deepEqual(goalStatus(far), { target: 30, missing: 13.5, closing: 5.5 })
+  assert.deepEqual(goalStatus(far), { target: 30, missing: 13.5, closing: 5.5, more: false })
+  // Short of the goal, but with something left to take: "the rest is up to you" would be false.
+  const short = run(INITIAL, { type: "goal", target: 10 }, { type: "toggle", id: "gradle" })
+  assert.equal(goalStatus(short)?.more, true)
 })
 
 test("a goal gives back what it took, and respects a refusal", () => {

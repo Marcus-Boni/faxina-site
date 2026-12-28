@@ -148,7 +148,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     history: {
       title: "See what fills up again",
-      text: "History keeps, only on your computer, how much each cleanup freed and what filled up again after it.",
+      text: "History keeps, only on your computer, how much each month gave back and what filled up again.",
       freed: "26.3 GB freed since Oct 2026",
       months: [
         { label: "Dec 2026", gb: 6.9 },
@@ -162,7 +162,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         { name: "npm", detail: "Cleaned on 3 days · 2.1 GB after the first time", now: "1.6 GB now" },
       ],
       pace: "Drive C: will be full in about 5 weeks",
-      paceDetail: "It had 48.5 GB free on Nov 28 and 27.5 GB in the last analysis.",
+      paceDetail: "It had 38.0 GB free on Dec 12 and 27.5 GB in the last analysis.",
     },
     checkup: {
       title: "Check whether memory comes back",
@@ -312,7 +312,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     history: {
       title: "Veja o que volta a encher",
-      text: "O Histórico guarda, só no seu computador, quanto cada limpeza devolveu e o que cresceu depois dela.",
+      text: "O Histórico guarda, só no seu computador, quanto cada mês devolveu e o que voltou a encher.",
       freed: "26,3 GB devolvidos desde out 2026",
       months: [
         { label: "dez 2026", gb: 6.9 },
@@ -326,7 +326,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         { name: "npm", detail: "Limpo em 3 dias diferentes · 2,1 GB depois da primeira vez", now: "1,6 GB agora" },
       ],
       pace: "O disco C: enche em cerca de 5 semanas",
-      paceDetail: "Tinha 48,5 GB livres em 28 nov e 27,5 GB na última análise.",
+      paceDetail: "Tinha 38,0 GB livres em 12 dez e 27,5 GB na última análise.",
     },
     checkup: {
       title: "Confira se a memória volta",

@@ -62,12 +62,12 @@ const en = {
     gradle: ["Gradle cache", "The next install downloads packages again and needs internet."],
     edge: ["Edge cache", "Sites load slower once. Passwords and logins stay."],
     docker: ["Docker", "Docker is closed. Open Docker Desktop and analyze again."],
-    claude: ["Old Claude Code chats", "Chats over 14 days old can't be resumed. Project memory stays."],
+    claude: ["Old Claude Code chats", "Chats idle for over 14 days can't be resumed. Project memory stays."],
     avd: ["Android emulators", "Faxina does not delete emulators."],
     old: ["Old Editor", "It may hold saved games, projects or settings. Check before deleting."],
   } as Record<DemoItemId, readonly [name: string, text: string]>,
   guides: {
-    docker: "Removes stopped containers and build cache. Data volumes stay.",
+    docker: "Removes stopped containers and anything written inside them, unused networks, untagged images and build cache. Data volumes stay.",
     avd: "Open Android Studio, go to Device Manager and delete the ones you don't use.",
     old: "Faxina does not delete this folder, because it can't tell what is in it. If you no longer use the program, uninstall it in Settings > Apps.",
   } as Partial<Record<DemoItemId, string>>,
@@ -107,9 +107,9 @@ const en = {
     see: "See in Clean up",
   },
   history: {
-    title: "26.3 GB freed since Oct 2026",
+    title: "{size} freed since Oct 2026",
     note: "Measured on what left each item, on this computer only. The end of each cleanup shows a different number: free disk space, which other programs also change.",
-    pace: ["If the pace continues", "Drive C: will be full in about 5 weeks", "It had 48.5 GB free on Nov 28 and 27.5 GB in the last analysis."],
+    pace: ["If the pace continues", "Drive C: will be full in about 5 weeks", "It had 38.0 GB free on Dec 12 and 27.5 GB in the last analysis."],
     again: "What fills up again",
     rows: [
       ["Edge cache", "Cleaned on 3 days · 7.1 GB after the first time · last on Dec 12", "5.5 GB now"],
@@ -198,12 +198,12 @@ const pt: DemoCopy = {
     gradle: ["Cache do Gradle", "A próxima instalação baixa os pacotes de novo e precisa de internet."],
     edge: ["Cache do Edge", "Sites abrem mais devagar na primeira visita. Senhas e logins ficam."],
     docker: ["Docker", "O Docker está fechado. Abra o Docker Desktop e analise de novo."],
-    claude: ["Conversas antigas do Claude Code", "Conversas com mais de 14 dias não poderão ser retomadas. A memória dos projetos fica."],
+    claude: ["Conversas antigas do Claude Code", "Conversas paradas há mais de 14 dias não poderão ser retomadas. A memória dos projetos fica."],
     avd: ["Emuladores do Android", "O Faxina não apaga emuladores."],
     old: ["Editor Antigo", "Pode guardar jogos salvos, projetos ou ajustes. Confira antes de apagar."],
   },
   guides: {
-    docker: "Remove contêineres parados e cache de build. Seus volumes de dados ficam.",
+    docker: "Remove contêineres parados e o que foi gravado dentro deles, redes sem uso, imagens sem nome e cache de compilação. Seus volumes de dados ficam.",
     avd: "Abra o Android Studio, vá em Device Manager e apague os que não usa.",
     old: "O Faxina não apaga esta pasta, porque não sabe o que há nela. Se você não usa mais o programa, desinstale-o em Configurações > Aplicativos.",
   },
@@ -243,9 +243,9 @@ const pt: DemoCopy = {
     see: "Ver na Limpeza",
   },
   history: {
-    title: "26,3 GB devolvidos desde out 2026",
+    title: "{size} devolvidos desde out 2026",
     note: "Medido no que saiu de cada item, só neste computador. O fim de cada limpeza mostra outro número: o espaço livre do disco, que outros programas também mudam.",
-    pace: ["Se o ritmo continuar", "O disco C: enche em cerca de 5 semanas", "Tinha 48,5 GB livres em 28 nov e 27,5 GB na última análise."],
+    pace: ["Se o ritmo continuar", "O disco C: enche em cerca de 5 semanas", "Tinha 38,0 GB livres em 12 dez e 27,5 GB na última análise."],
     again: "O que mais volta a encher",
     rows: [
       ["Cache do Edge", "Limpo em 3 dias diferentes · 7,1 GB depois da primeira vez · última em 12 dez", "5,5 GB agora"],

@@ -24,7 +24,8 @@ export function CommandLine({ command, copy, label }: CommandLineProps) {
   return (
     <div className="command">
       <code id={id}>
-        {command.split(" ").map((word, i) => (
+        {/* An option stays with its value. */}
+        {command.split(/(?<! --\w+) /).map((word, i) => (
           <Fragment key={i}>
             {i > 0 && " "}
             <span>{word}</span>

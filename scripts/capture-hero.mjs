@@ -102,7 +102,8 @@ await Promise.all(
           [chapter, width < 600 ? 0.4 : 0.3],
         )
         await page.waitForTimeout(2_000)
-        const png = await theStage.screenshot({ omitBackground: true })
+        // A photo of the element may scroll the page, which moves the story.
+        const png = await page.screenshot({ clip: await theStage.boundingBox(), omitBackground: true })
         const file = path.join(outDir, `${state}-${theme}-${width < 600 ? "narrow" : "wide"}.webp`)
         stills.push([file, await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toBuffer()])
       }
@@ -148,5 +149,6 @@ await Promise.all(
   }),
 )
 await browser.close()
-await Promise.all(stills.map(([file, data]) => writeFile(file, data)))
+// A page with an error gives pictures of the error: keep the old ones.
 if (failed) process.exitCode = 1
+else await Promise.all(stills.map(([file, data]) => writeFile(file, data)))
