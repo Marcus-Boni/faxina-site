@@ -112,6 +112,11 @@
     }
   }
 
+  /* No blue in the legend while there is none on the drive. */
+  .story-stage[data-scene="ready"]:not([data-found]) .hero-key > * {
+    visibility: hidden;
+  }
+
   /* The picture leaves only once the live drive covers it. */
   .story-stage[data-scene="ready"] .story-still {
     visibility: hidden;
@@ -144,11 +149,11 @@
       }
 
       &[data-side="bottom"]::before {
-        height: 0.875rem;
+        height: 1.25rem;
       }
 
       &[data-side="bottom"] > span {
-        top: 1.25rem;
+        top: 1.5rem;
       }
     }
   }
@@ -156,10 +161,12 @@
   html:not(.dark) .story-stage[data-shot="scanned"] [data-theme="light"][data-shot="scanned"],
   html:not(.dark) .story-stage[data-shot="preview"] [data-theme="light"][data-shot="preview"],
   html:not(.dark) .story-stage[data-shot="confirm"] [data-theme="light"][data-shot="confirm"],
+  html:not(.dark) .story-stage[data-shot="cleaning"] [data-theme="light"][data-shot="cleaning"],
   html:not(.dark) .story-stage[data-shot="cleaned"] [data-theme="light"][data-shot="cleaned"],
   .dark .story-stage[data-shot="scanned"] [data-theme="dark"][data-shot="scanned"],
   .dark .story-stage[data-shot="preview"] [data-theme="dark"][data-shot="preview"],
   .dark .story-stage[data-shot="confirm"] [data-theme="dark"][data-shot="confirm"],
+  .dark .story-stage[data-shot="cleaning"] [data-theme="dark"][data-shot="cleaning"],
   .dark .story-stage[data-shot="cleaned"] [data-theme="dark"][data-shot="cleaned"] {
     display: block;
   }
@@ -186,7 +193,7 @@
 
   /* Only the live sequence needs room to run. */
   [data-motion="ok"] .story-chapters article {
-    min-height: 46svh;
+    min-height: 41svh;
   }
 
   .story-quote {
@@ -505,14 +512,14 @@
       }
     }
 
-    @container (width < 9rem) or (height < 4.5rem) {
+    @container (width < 5.5rem) or (height < 4.5rem) or ((width < 9rem) and (height < 8rem)) {
       small {
         position: absolute;
         clip-path: inset(50%);
       }
     }
 
-    @container (width < 4.75rem) and (height < 3.75rem) {
+    @container (width < 4.75rem) and (height < 3.5rem) {
       b {
         position: absolute;
         clip-path: inset(50%);
@@ -527,7 +534,7 @@
 
   @media (width < 40rem) {
     .map {
-      height: 30rem;
+      height: 34rem;
 
       li {
         --x: var(--nx);

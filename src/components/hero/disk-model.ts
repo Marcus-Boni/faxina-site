@@ -14,6 +14,12 @@ export const RECLAIM_LENGTH = unitsAlong(SAMPLE.reclaimGb)
 
 export type ItemId = "gradle" | "temp" | "uv" | "pnpm" | "npm"
 
+/** The order in which the app cleans, in two halves: the story stops between them. The first is the first column. */
+export const RUN: readonly (readonly ItemId[])[] = [
+  ["gradle", "temp"],
+  ["npm", "uv", "pnpm"],
+]
+
 export interface CachePiece {
   id: ItemId
   gb: number
@@ -60,3 +66,6 @@ export const CACHE_PIECES: readonly CachePiece[] = (() => {
   }
   return pieces
 })()
+
+/** What is back when the first half is over. */
+export const HALFWAY_GB = CACHE_PIECES.reduce((sum, { id, gb }) => sum + (RUN[0].includes(id) ? gb : 0), 0)

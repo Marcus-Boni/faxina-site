@@ -2,7 +2,7 @@ import { Suspense, lazy, useEffect, useRef, useState, type ReactNode } from "rea
 import { SceneBoundary } from "@/components/three/SceneBoundary"
 import { useScene } from "@/components/three/use-scene"
 import { DiskLabels } from "@/components/hero/DiskLabels"
-import { SAMPLE } from "@/components/hero/disk-model"
+import { HALFWAY_GB, SAMPLE } from "@/components/hero/disk-model"
 import { sizeFormatter } from "@/components/hero/size"
 import { useDarkTheme } from "@/hooks/use-dark-theme"
 import type { HeroCopy } from "@/i18n/hero"
@@ -24,6 +24,7 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
   const labelRefs = useRef<(HTMLElement | null)[]>([])
   const progress = useRef(0)
   const [shot, setShot] = useState<StoryShot>("preview")
+  const [found, setFound] = useState(false)
   const { phase, live, visible, onReady, onLost } = useScene(box)
 
   useEffect(() => {
@@ -34,6 +35,7 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
       const [from, to] = matchMedia("(width >= 64rem)").matches ? [0.85, 0.35] : [0.8, 0.45]
       progress.current = storyAt(chapters.map((c) => c.getBoundingClientRect().top / height), from, to)
       setShot(shotAt(progress.current))
+      setFound(progress.current > 0.75) // the scan has reached the blue
     }
     read()
     window.addEventListener("scroll", read, { passive: true })
@@ -52,10 +54,10 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
   }, [phase, dark])
 
   const size = sizeFormatter(locale, copy.upTo)
-  const cleaned = shot === "cleaned"
+  const freed = shot === "cleaned" ? SAMPLE.reclaimGb : shot === "cleaning" ? HALFWAY_GB : 0
 
   return (
-    <div ref={box} className="story-stage" data-scene={phase} data-shot={shot} aria-hidden="true">
+    <div ref={box} className="story-stage" data-scene={phase} data-shot={shot} data-found={found || undefined} aria-hidden="true">
       <div className="story-still">{children}</div>
       {live && (
         <SceneBoundary onError={onLost}>
@@ -76,8 +78,8 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
       {live && <DiskLabels labelRefs={labelRefs} items={copy.items} size={size} />}
       <p className="hero-key">
         {copy.sampleShort}
-        <span data-swatch="reclaim">{cleaned ? copy.back : copy.toFree}</span>
-        <b>{size(SAMPLE.reclaimGb, !cleaned)}</b>
+        <span data-swatch="reclaim">{freed ? copy.back : copy.toFree}</span>
+        <b>{size(freed || SAMPLE.reclaimGb, !freed)}</b>
       </p>
     </div>
   )

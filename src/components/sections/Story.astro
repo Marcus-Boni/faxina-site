@@ -20,7 +20,7 @@ const [analyze, preview, confirm, clean, report] = copy.chapters
 
 // Rendered from the live scene by `node scripts/capture-hero.mjs src/assets/story "" story`.
 const renders = import.meta.glob<ImageMetadata>("/src/assets/story/*.webp", { eager: true, import: "default" })
-const stills = ["scanned", "preview", "confirm", "cleaned"].flatMap((shot) =>
+const stills = ["scanned", "preview", "confirm", "cleaning", "cleaned"].flatMap((shot) =>
   ["dark", "light"].map((theme) => ({
     shot,
     theme,

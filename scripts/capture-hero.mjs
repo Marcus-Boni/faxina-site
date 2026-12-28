@@ -93,7 +93,7 @@ await Promise.all(
         content: `html, body, .story-stage { background: transparent !important; border: 0 !important }
           .story-stage > :not(.hero-canvas), .story h2, .story-chapters { visibility: hidden !important }`,
       })
-      for (const [chapter, state] of [["analyze", "scanned"], ["preview", "preview"], ["confirm", "confirm"], ["report", "cleaned"]]) {
+      for (const [chapter, state] of [["analyze", "scanned"], ["preview", "preview"], ["confirm", "confirm"], ["clean", "cleaning"], ["report", "cleaned"]]) {
         await page.evaluate(
           ([c, at]) => {
             const top = document.querySelector(`[data-chapter="${c}"]`).getBoundingClientRect().top
@@ -133,7 +133,7 @@ await Promise.all(
     await page.waitForFunction(open, null, { timeout: 15_000 })
     if (stage === "cleaned") {
       await page.locator(".hero-control button").click()
-      await page.waitForTimeout(1_800) // the clean phase lasts 0.8 s
+      await page.waitForTimeout(1_800) // the two clean phases last 0.9 s
     }
     await page.waitForTimeout(600) // CSS fades
     const overflow = await page.evaluate(

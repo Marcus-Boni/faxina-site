@@ -392,6 +392,15 @@
     padding: 0.5rem 0 0.5rem 0.25rem;
     border-radius: var(--radius);
 
+    /* With a pill under the text, the box and the size stay level with the arrow. */
+    &:has(.app-badge) > :is(.app-check, .app-size) {
+      grid-row: 1 / span 2;
+    }
+
+    > .app-size {
+      grid-column: 3;
+    }
+
     .app-badge {
       grid-row: 2;
       grid-column: 2;
@@ -908,7 +917,11 @@
         grid-column: auto;
       }
 
-      .app-size {
+      &:has(.app-badge) > :is(.app-check, .app-size) {
+        grid-row: auto;
+      }
+
+      > .app-size {
         grid-column: -2;
       }
     }

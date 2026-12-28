@@ -121,11 +121,11 @@ Defined in `src/styles/global.css` as CSS custom properties and Tailwind v4 `@th
 
 One model, `src/components/hero/DiskScene.tsx`, tells the whole story. It is the app's disk bar with depth, true to scale: 19 × 5 × 5 blocks stand for 475 GB, and the blue pieces have the volume of the items they name.
 
-- Story values: 0 closed, 1 scanned, 2 open for review, 3 gathered for the question, 4 cleaned, 5 the camera steps back. The hero plays 0 → 2 once, and on to 4 when the visitor asks; in "How a cleanup runs" the page scroll sets the value, forwards and backwards. Nothing loops.
-- The scan is a thin outline that crosses the drive, with no glow. A piece turns blue only after it passes, and leaves only after the visitor confirms. What stays behind is blue too: that is the space that came back.
+- Story values: 0 closed, 1 scanned, 2 open for review, 3 gathered for the question, 4 half cleaned, 5 cleaned and seen whole. The hero plays 0 → 2 once, and on to 5 when the visitor asks; in "How a cleanup runs" the page scroll sets the value, forwards and backwards. Nothing loops.
+- The scan is a thin outline that crosses the drive, with no glow. A piece turns blue only after it passes, and leaves only after the visitor confirms. Pieces leave in the order of the run (`RUN` in `disk-model.ts`), and the text, the legend and the drive stop at the same number. What stays behind is an open blue volume: the space that came back.
 - Under 1024 px the story keeps the drive in a strip of 34% of the screen, above the text, and the names of the pieces lose their sizes: the list below has them.
 - `src/components/three/use-scene.ts` owns the life of a scene: it loads near the screen, draws only while the box and the tab are visible, and gives way to a still with reduced motion, no WebGL, a lost context or no JavaScript. Pixel ratio stops at 1.5.
-- Stills and social cards are photographs of this scene (`scripts/capture-hero.mjs`, `scripts/capture-og.mjs`). The story has four per theme and width: scanned, preview, confirm, cleaned. Take them again after changing the model, the light or the sample.
+- Stills and social cards are photographs of this scene (`scripts/capture-hero.mjs`, `scripts/capture-og.mjs`). The story has five per theme and width: scanned, preview, confirm, cleaning, cleaned. Take them again after changing the model, the light or the sample.
 
 ## Page Structure
 

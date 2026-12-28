@@ -10,6 +10,7 @@ import {
   type LineSegments,
   Matrix4,
   type Mesh,
+  type MeshBasicMaterial,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
@@ -18,16 +19,21 @@ import {
   type WebGLProgramParametersWithUniforms,
 } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
-import { CACHE_PIECES, DRIVE, RECLAIM_LENGTH, USED_LENGTH } from "./disk-model"
+import { CACHE_PIECES, DRIVE, RECLAIM_LENGTH, RUN, USED_LENGTH } from "./disk-model"
 
-/** Story position: 0 closed, 1 scanned, 2 open for review, 3 gathered to confirm, 4 cleaned. Reversible at any point. */
-const STORY = { closed: 0, preview: 2, cleaned: 4 } as const
+/** Story position: 0 closed, 1 scanned, 2 open for review, 3 gathered to confirm, 4 half cleaned, 5 cleaned. Reversible at any point. */
+const STORY = { closed: 0, preview: 2, cleaned: 5 } as const
 
 /** The closed drive holds still for a moment, so the eye finds it before it moves. */
 const HOLD_MS = 350
-const SECONDS = { scan: 1.5, open: 0.75, gather: 0.35, clean: 0.8 } as const
+const SECONDS = { scan: 1.5, open: 0.75, gather: 0.35, clean: 0.45 } as const
 /** Reviewed one by one, the pieces stand apart. To be confirmed, they stand as one. */
 const GATHERED = 0.65
+/** When each piece leaves: which half of the run, and its place in it (0..1). */
+const LEAVES = CACHE_PIECES.map(({ id }) => {
+  const half = RUN.findIndex((ids) => ids.includes(id))
+  return { half, order: RUN[half].indexOf(id) / (RUN[half].length - 1) }
+})
 const GAP = 0.04
 const COLUMNS = 17
 const PITCH = USED_LENGTH / COLUMNS
@@ -64,14 +70,14 @@ function readToken(name: string): Color {
  * Places the lens so the whole drive fits the canvas, whatever its shape, leaving pixels for labels.
  * The angle is authored; only distance and centering are solved.
  */
-function frameDrive(width: number, height: number, from = 0) {
+function frameDrive(width: number, height: number, left = 8, from = 0) {
   // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
   const narrow = !matchMedia("(width >= 64rem)").matches
   const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
   const pad = !narrow
-    ? { top: 64, right: 164, bottom: 84, left: 8 }
+    ? { top: 64, right: 164, bottom: 84, left }
     : from // the close shot of a phone carries names; a low screen has no room for them
-      ? { top: Math.min(40, height * 0.13), right: 76, bottom: Math.min(48, height * 0.15), left: 14 }
+      ? { top: Math.min(40, height * 0.13), right: 76, bottom: Math.min(52, height * 0.17), left: 14 }
       : { top: 14, right: 14, bottom: 14, left: 14 }
   const { length, side } = DRIVE
   const corners = [from, length].flatMap((x) =>
@@ -131,8 +137,9 @@ function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: bool
   const pointer = useRef({ x: 0, y: 0 })
   const lean = useRef({ x: 0, y: 0 })
   const [whole, close] = useMemo(
-    () => [frameDrive(size.width, size.height), frameDrive(size.width, size.height, CLOSE_FROM)],
-    [size.width, size.height],
+    // Beside the chapters the canvas touches the edge of the window: the whole drive keeps the page's margin.
+    () => [frameDrive(size.width, size.height, closeUp ? 64 : 8), frameDrive(size.width, size.height, 8, CLOSE_FROM)],
+    [size.width, size.height, closeUp],
   )
 
   useEffect(() => {
@@ -191,6 +198,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
   const blocks = useRef<InstancedMesh>(null)
   const pieces = useRef<Group>(null)
   const niche = useRef<Group>(null)
+  const air = useRef<Mesh>(null)
   const scanLine = useRef<LineSegments>(null)
   const target = STORY[stage]
   const readyAt = useRef(0)
@@ -206,6 +214,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       joint: used.clone().multiplyScalar(dark ? 0.32 : 0.62),
       back,
       floor: back.clone().multiplyScalar(0.78),
+      edge: back.clone().lerp(readToken("--foreground"), 0.4),
       ink: readToken("--foreground"),
       outline: new Color(dark ? "#6b6b6b" : "#8a8a8a"),
     }
@@ -228,6 +237,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
         (piece) => new RoundedBoxGeometry(RECLAIM_LENGTH - 0.03, piece.height - 0.06, piece.width - 0.06, 3, 0.055),
       ),
       drive: new EdgesGeometry(new BoxGeometry(DRIVE.length, DRIVE.side, DRIVE.side)),
+      air: new BoxGeometry(RECLAIM_LENGTH, DRIVE.side, DRIVE.side),
       niche: new EdgesGeometry(new BoxGeometry(RECLAIM_LENGTH, DRIVE.side, DRIVE.side)),
       scan: new EdgesGeometry(new PlaneGeometry(DRIVE.side + 0.04, DRIVE.side + 0.04)),
     }),
@@ -269,6 +279,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       geometry.block.dispose()
       geometry.pieces.forEach((piece) => piece.dispose())
       geometry.drive.dispose()
+      geometry.air.dispose()
       geometry.niche.dispose()
       geometry.scan.dispose()
       blockMaterial.dispose()
@@ -328,7 +339,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
     } else if (now !== target) {
       const forward = target > now
       const phase = forward ? Math.floor(now) : Math.ceil(now) - 1
-      const pace = [SECONDS.scan, SECONDS.open, SECONDS.gather, SECONDS.clean][phase]
+      const pace = [SECONDS.scan, SECONDS.open, SECONDS.gather, SECONDS.clean, SECONDS.clean][phase]
       const step = Math.min(rawDelta, 1 / 30) / pace
       story.current = forward ? Math.min(target, now + step) : Math.max(target, now - step)
       dirty.current = true
@@ -353,9 +364,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
 
       const open = clamp01(s - 1)
       const gather = easeInOut(clamp01(s - 2))
-      const clean = clamp01(s - 3)
-      // The slice hides in gray until the scan reaches it: finding it is what turns it blue.
-      const found = clamp01((scanX - USED_LENGTH) / RECLAIM_LENGTH)
+      // The slice hides in gray until the scan reaches it: finding it is what turns it blue, at once.
+      const found = clamp01(((scanX - USED_LENGTH) / RECLAIM_LENGTH) * 4 - 1.5)
       pieces.current?.children.forEach((child, i) => {
         const piece = CACHE_PIECES[i]
         const material = (child as Mesh).material as MeshStandardMaterial
@@ -363,14 +373,20 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
         const order = i / (CACHE_PIECES.length - 1)
         const out = easeOut(staggered(open, order))
         // Cleaning flattens each piece into the wall behind it: matter becomes room.
-        const gone = easeInOut(staggered(clean, 1 - order))
+        const gone = easeInOut(staggered(clamp01(s - 3 - LEAVES[i].half), LEAVES[i].order))
         const depth = Math.max(0.0001, 1 - gone)
         child.visible = gone < 1
         child.scale.x = depth
         const slide = piece.slide + (GATHERED - piece.slide) * gather
         child.position.x = USED_LENGTH + 0.03 + (RECLAIM_LENGTH / 2) * depth + slide * out * (1 - gone)
       })
-      if (niche.current) niche.current.visible = s > 3
+      if (niche.current) {
+        niche.current.visible = s > 3
+        // The space that came back: the first column, then all of it.
+        const first = CACHE_PIECES[0].width / DRIVE.side
+        niche.current.scale.z = first + (1 - first) * easeInOut(clamp01(s - 4))
+      }
+      if (air.current) (air.current.material as MeshBasicMaterial).opacity = 0.2 * clamp01(s - 3)
       gl.shadowMap.needsUpdate = true
     }
 
@@ -415,17 +431,20 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
         ))}
       </group>
 
-      <group ref={niche} visible={false}>
-        <mesh position={[USED_LENGTH + 0.02, middle, middle]} rotation-y={Math.PI / 2}>
+      <group ref={niche} visible={false} position-z={side}>
+        <mesh position={[USED_LENGTH + 0.02, middle, -middle]} rotation-y={Math.PI / 2}>
           <planeGeometry args={[side, side]} />
           <meshBasicMaterial color={colors.back} />
         </mesh>
-        <mesh position={[USED_LENGTH + RECLAIM_LENGTH / 2, 0, middle]} rotation-x={-Math.PI / 2}>
+        <mesh position={[USED_LENGTH + RECLAIM_LENGTH / 2, 0, -middle]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[RECLAIM_LENGTH, side]} />
           <meshBasicMaterial color={colors.floor} />
         </mesh>
-        <lineSegments geometry={geometry.niche} position={[USED_LENGTH + RECLAIM_LENGTH / 2, middle, middle]}>
-          <lineBasicMaterial color={colors.back} />
+        <mesh ref={air} geometry={geometry.air} position={[USED_LENGTH + RECLAIM_LENGTH / 2, middle, -middle]}>
+          <meshBasicMaterial color={colors.back} transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <lineSegments geometry={geometry.niche} position={[USED_LENGTH + RECLAIM_LENGTH / 2, middle, -middle]}>
+          <lineBasicMaterial color={colors.edge} />
         </lineSegments>
       </group>
 

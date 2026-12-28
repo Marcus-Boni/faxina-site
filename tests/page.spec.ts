@@ -94,6 +94,11 @@ test("scrolling runs the cleanup forwards and backwards", async ({ page }) => {
   await read(page, "confirm")
   await expect(stage).toHaveAttribute("data-shot", "confirm")
   await expect(stage.locator(".hero-key")).toContainText("To free") // nothing is back before the cleanup
+  await read(page, "clean")
+  await expect(stage).toHaveAttribute("data-shot", "cleaning")
+  // The drive and the text beside it stop at the same point of the cleanup.
+  await expect(stage.locator(".hero-key b")).toHaveText("10.7 GB")
+  await expect(page.locator('[data-chapter="clean"] b')).toHaveText("10.7 GB freed so far")
   await read(page, "report")
   await expect(stage).toHaveAttribute("data-shot", "cleaned")
   await expect(stage.locator(".hero-key")).toContainText("Back")
@@ -176,7 +181,7 @@ test.describe("with reduced motion", () => {
   test("the story is told with pictures", async ({ page }) => {
     await page.goto("/")
     const picture = page.locator(".story-still img").filter({ visible: true })
-    for (const [chapter, shot] of [["analyze", "scanned"], ["confirm", "confirm"], ["report", "cleaned"]] as const) {
+    for (const [chapter, shot] of [["analyze", "scanned"], ["confirm", "confirm"], ["clean", "cleaning"], ["report", "cleaned"]] as const) {
       await read(page, chapter)
       await expect(picture).toHaveCount(1)
       await expect(picture).toHaveAttribute("data-shot", shot)

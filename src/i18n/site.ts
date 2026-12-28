@@ -362,7 +362,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         { does: "Simular alguns itens", run: ".\\faxina.exe simulate npm pip | Out-Host" },
         { does: "Usar a lista em um script", run: ".\\faxina.exe list --json | ConvertFrom-Json" },
       ],
-      note: "Mantenha o |: sem ele, o terminal não espera a resposta.",
+      note: "Mantenha a barra vertical: sem ela, o terminal não espera a resposta.",
     },
     download: {
       title: "Baixe o Faxina",

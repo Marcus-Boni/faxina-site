@@ -1,8 +1,8 @@
-export type StoryShot = "scanned" | "preview" | "confirm" | "cleaned"
+export type StoryShot = "scanned" | "preview" | "confirm" | "cleaning" | "cleaned"
 
 /**
  * Scene position for a scroll position. Each of the five chapters (analyze, preview, confirm, clean, report)
- * moves the scene by one: 0 closed, 1 scanned, 2 open for review, 3 gathered, 4 cleaned, 5 seen whole again.
+ * moves the scene by one: 0 closed, 1 scanned, 2 open for review, 3 gathered, 4 half cleaned, 5 cleaned and whole.
  * `tops` are the chapters' distances from the top of the screen, as fractions of its height. A move runs while
  * its chapter rises from `from` to `to`, then holds still for reading. Same scroll, same scene, both ways.
  */
@@ -14,5 +14,6 @@ export function storyAt(tops: readonly number[], from: number, to: number): numb
 export function shotAt(story: number): StoryShot {
   if (story < 1.5) return "scanned"
   if (story < 2.5) return "preview"
-  return story < 3.5 ? "confirm" : "cleaned"
+  if (story < 3.5) return "confirm"
+  return story < 4.5 ? "cleaning" : "cleaned"
 }

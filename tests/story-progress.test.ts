@@ -29,5 +29,5 @@ test("scrolling never runs the story backwards", () => {
 })
 
 test("static pictures follow the same story", () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5].map(shotAt), ["scanned", "scanned", "preview", "confirm", "cleaned", "cleaned"])
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(shotAt), ["scanned", "scanned", "preview", "confirm", "cleaning", "cleaned"])
 })
