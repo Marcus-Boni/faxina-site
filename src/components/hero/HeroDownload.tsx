@@ -23,7 +23,8 @@ export function HeroDownload({ initialRelease, locale, copy }: HeroDownloadProps
       <div className="flex flex-wrap gap-3">
         <a href={release.downloadUrl} className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")} data-testid="download">
           <DownloadIcon aria-hidden="true" />
-          {copy.download.replace("{tag}", release.tag)}
+          {/* The one exception to tabular digits (DESIGN.md): at this size they split "v0.1 0.0". */}
+          <span className="proportional-nums">{copy.download.replace("{tag}", release.tag)}</span>
         </a>
         <a href={GITHUB_REPO_URL} className={cn(buttonVariants({ size: "xl", variant: "outline" }), "max-sm:hidden")}>
           {copy.source}

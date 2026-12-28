@@ -44,10 +44,6 @@
   "devDependencies": {
     "@astrojs/check": "^0.9",
     "@eslint/js": "^10",
-    "@fontsource-variable/archivo": "^6.0.1",
-    "@fontsource-variable/geist-mono": "^6.0.1",
-    "@fontsource-variable/jetbrains-mono": "^6.0.1",
-    "@fontsource-variable/mona-sans": "^6.0.1",
     "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.188.0",

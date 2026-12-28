@@ -52,7 +52,7 @@ The product and its site live in restrained, surgical neutrals — near-black an
 
 ## Visual Centerpiece
 
-In the desktop app, the centerpiece is the **real-scale disk bar** (used, to reclaim in blue, free; and after cleaning, the reclaimed slice stays visible in blue as "Returned / De volta") alongside the **Explore treemap** where blue marks what Clean up can remove.
+In the desktop app, the centerpiece is the **real-scale disk bar** (used, to reclaim in blue, free; and after cleaning, the reclaimed slice stays visible in blue as "Back / De volta") alongside the **Explore treemap** where blue marks what Clean up can remove.
 
 On this presentation site, the 3D WebGL experience translates that exact physical truth into space: tactile, architectural storage geometry / disk sectors / cache blocks that scan, separate, preview, and convert heavy neutral clutter into clean reclaimed `#3b82f6` / `#2563eb` volume — grounded, engineering-grade, never cartoonish or cyberpunk neon.
 
@@ -90,11 +90,11 @@ Defined in `src/styles/global.css` as CSS custom properties and Tailwind v4 `@th
 - `public/brand/icon-small.svg` (also `public/favicon.svg`): simplified silhouette with thicker handle for `< 32px`.
 - Never place the broom inside a fake glow, never recolor it, and never replace it with emojis.
 
-## Typography (Starting Point — Finalized in Phase 1)
+## Typography
 
 - Self-hosted via `@fontsource*` or local font files only (zero Google Fonts CDN calls to honor Faxina's privacy posture).
-- Clean sans-serif display + body pairing (currently seeded with `@fontsource-variable/geist` as neutral placeholder; Phase 1 explores and locks the final typographic system).
-- **Mandatory numeric rule:** All sizes in GB/MB, versions, dates, and counts use `tabular-nums` (`font-variant-numeric: tabular-nums`), right-aligned in lists/tables.
+- **Commissioner** for everything that is read, **Cascadia Mono** for code (approved by the owner on 2026-12-28 over Archivo + JetBrains Mono and Mona Sans + Geist Mono). Commissioner is the closest to the app's Segoe UI. Display: weight 600, `-0.025em` tracking, `1.04` line height, at most `4.5rem`.
+- **Mandatory numeric rule:** All sizes in GB/MB, versions, dates, and counts use `tabular-nums` (`font-variant-numeric: tabular-nums`), right-aligned in lists/tables. One approved exception: the label of the download button uses proportional digits, because Commissioner's tabular "1" splits the version at that size.
 - Monospace exclusively for paths (`%APPDATA%\dev.faxina.app`), CLI commands (`faxina simulate`), SHA-256 hashes, and `gh attestation verify`.
 
 ## Shape & Surfaces
