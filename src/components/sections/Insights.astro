@@ -1,0 +1,111 @@
+---
+import { sizeFormatter } from "@/components/hero/size"
+import type { Locale } from "@/i18n/config"
+import { HERO_COPY } from "@/i18n/hero"
+import { SITE_COPY } from "@/i18n/site"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const { explore, history, checkup } = SITE_COPY[locale]
+const { upTo } = HERO_COPY[locale]
+const size = sizeFormatter(locale, upTo)
+
+/** AppData\Local in the app's sample scan, laid out by the app's own treemap (crates/app/src/map.rs). */
+const blocks = [
+  { name: "Docker", gb: 68, clean: 0, wide: [0, 0, 65.38, 100], narrow: [0, 0, 100, 65.38] },
+  { name: explore.loose, gb: 14, clean: 0, wide: [65.38, 0, 34.62, 38.89], narrow: [0, 65.38, 38.89, 34.62], loose: true },
+  { name: "Temp", gb: 12.4, clean: 12.4, wide: [65.38, 38.89, 19.51, 61.11], narrow: [38.89, 65.38, 34.44, 34.62] },
+  { name: "Microsoft", gb: 9.6, clean: 5.5, wide: [84.89, 38.89, 15.11, 61.11], narrow: [73.33, 65.38, 26.67, 34.62] },
+]
+const place = (key: string, box: number[]) => ["x", "y", "w", "h"].map((side, i) => `--${key}${side}:${box[i]}`).join(";")
+const largestMonth = Math.max(...history.months.map((month) => month.gb))
+---
+
+<section class="explore page-gutter" aria-labelledby="explore-title">
+  <div class="explore-text">
+    <h2 id="explore-title">{explore.title}</h2>
+    <p>{explore.text}</p>
+    <p>{explore.turbo}</p>
+  </div>
+  <figure>
+    <figcaption>
+      <code>C:\Users\ana\AppData\Local</code>
+      <span>{explore.sample}</span>
+    </figcaption>
+    <ul class="map" aria-label={`${explore.mapLabel} C:\\Users\\ana\\AppData\\Local`}>
+      {
+        blocks.map(({ name, gb, clean, wide, narrow, loose }) => (
+          <li
+            style={`${place("w", wide)};${place("n", narrow)}`}
+            data-kind={loose ? "loose" : clean === gb ? "whole" : "part"}
+          >
+            <div>
+              <span>{name}</span>
+              <b>{size(gb)}</b>
+              {clean > 0 && <small>{`${size(clean, true)} ${explore.clean}`}</small>}
+              {clean > 0 && clean < gb && <i style={`width:${(clean / gb) * 100}%`} aria-hidden="true" />}
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+    <p class="map-legend">{explore.legend}</p>
+  </figure>
+</section>
+
+<div class="insights page-gutter">
+  <section aria-labelledby="history-title">
+    <h2 id="history-title">{history.title}</h2>
+    <p>{history.text}</p>
+    <h3>{history.freed}</h3>
+    <dl class="months">
+      {
+        history.months.map((month) => (
+          <div>
+            <dt>{month.label}</dt>
+            <dd>
+              <i style={`--share:${month.gb / largestMonth}`} aria-hidden="true" />
+              {size(month.gb)}
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+    <h3>{history.again}</h3>
+    <ul class="ruled">
+      {
+        history.rows.map((row) => (
+          <li>
+            <span>{row.name}</span>
+            <b>{row.now}</b>
+            <small>{row.detail}</small>
+          </li>
+        ))
+      }
+    </ul>
+    <h3>{history.pace}</h3>
+    <p>{history.paceDetail}</p>
+  </section>
+  <section aria-labelledby="checkup-title">
+    <h2 id="checkup-title">{checkup.title}</h2>
+    <p>{checkup.text}</p>
+    <h3>{checkup.result}</h3>
+    <p>{checkup.resultDetail}</p>
+    <h3>{checkup.memory}</h3>
+    <ul class="ruled">
+      {
+        checkup.rows.map((row) => (
+          <li>
+            <span>{row.name}</span>
+            <b>{row.size}</b>
+            <small>{row.detail}</small>
+          </li>
+        ))
+      }
+    </ul>
+    <p>{checkup.memoryFree}. {checkup.readOnly}</p>
+  </section>
+</div>

@@ -30,7 +30,7 @@ const visibleStill = (page: Page) =>
 /** No live scene: the open drive as a picture, its items as a list, no dead button. */
 async function expectStaticHero(page: Page, theme = "dark") {
   await expect.poll(() => visibleStill(page)).toEqual([`preview-${theme}`])
-  await expect(page.locator(".hero-canvas")).toHaveCount(0)
+  await expect(page.locator(".hero-stage .hero-canvas")).toHaveCount(0)
   await expect(page.locator(".hero-control button")).toBeHidden()
   const list = await page.locator(".hero-items").boundingBox()
   expect(list?.width).toBeGreaterThan(200)
@@ -128,7 +128,7 @@ test.describe("live scene", () => {
     await expect(page.locator('.hero-stage[data-scene="ready"]')).toBeAttached()
     await page.locator(".hero-control button").click()
     await expect(page.locator(".hero-disk-title")).toContainText("48.4 GB")
-    await page.locator(".hero-canvas canvas").evaluate((canvas: HTMLCanvasElement) =>
+    await page.locator(".hero-stage canvas").evaluate((canvas: HTMLCanvasElement) =>
       canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext(),
     )
     await expectStaticHero(page)

@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/commissioner";
 @import "@fontsource-variable/cascadia-mono";
+@import "./sections.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -186,7 +187,7 @@
   .hero {
     display: flex;
     flex-direction: column;
-    min-height: 100svh;
+    min-height: calc(100svh - 4rem); /* the header above it */
     overflow-x: clip;
   }
 
@@ -227,6 +228,10 @@
   /* The scene never takes clicks, selection or focus. */
   .hero-stage {
     position: relative;
+  }
+
+  .hero-stage,
+  .story-stage {
     pointer-events: none;
   }
 
@@ -237,7 +242,7 @@
     transition: opacity 400ms var(--ease-out);
   }
 
-  .hero-stage:not([data-scene="ready"]) .hero-canvas,
+  [data-scene]:not([data-scene="ready"]) > .hero-canvas,
   .hero-stage[data-scene="ready"] .hero-still {
     opacity: 0;
   }
@@ -409,7 +414,7 @@
     }
   }
 
-  .hero-main [data-swatch]::before {
+  [data-swatch]::before {
     content: "";
     display: inline-block;
     width: 0.625rem;
@@ -418,11 +423,11 @@
     background: var(--disk-used);
   }
 
-  .hero-main [data-swatch="reclaim"]::before {
+  [data-swatch="reclaim"]::before {
     background: var(--disk-reclaim);
   }
 
-  .hero-main [data-swatch="free"]::before {
+  [data-swatch="free"]::before {
     background: var(--disk-free);
   }
 

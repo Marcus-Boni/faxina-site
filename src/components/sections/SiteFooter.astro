@@ -1,0 +1,32 @@
+---
+import { LOCALE_META, alternateLocale, localePath, withBase, type Locale } from "@/i18n/config"
+import { SITE_COPY } from "@/i18n/site"
+import { GITHUB_REPO_URL, RELEASES_PAGE_URL } from "@/lib/release"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const other = alternateLocale(locale)
+const { footer } = SITE_COPY[locale]
+const file = (name: string) => `${GITHUB_REPO_URL}/blob/main/${name}`
+---
+
+<footer class="site-footer page-gutter">
+  <div>
+    <img src={withBase("brand/icon.svg")} alt="" width="32" height="32" loading="lazy" />
+    <p>{footer.privacy}</p>
+  </div>
+  <ul>
+    <li><a href={GITHUB_REPO_URL}>{footer.source}</a></li>
+    <li><a href={RELEASES_PAGE_URL}>{footer.releases}</a></li>
+    <li><a href={file("LICENSE")}>{footer.license}</a></li>
+    <li><a href={file("THIRD_PARTY_NOTICES.txt")}>{footer.notices}</a></li>
+    <li>
+      <a href={localePath(other)} hreflang={LOCALE_META[other].hreflang} lang={LOCALE_META[other].htmlLang}>
+        {LOCALE_META[locale].switchLabel}
+      </a>
+    </li>
+  </ul>
+</footer>

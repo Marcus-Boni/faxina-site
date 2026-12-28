@@ -144,7 +144,9 @@ function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: bool
     l.x += (pointer.current.x - l.x) * k
     l.y += (pointer.current.y - l.y) * k
 
-    const near = closeUp ? easeInOut(clamp01(story.current - 0.6)) : 0
+    const at = story.current
+    // In for the review, back out for the report.
+    const near = closeUp ? easeInOut(clamp01(at - 0.8)) * (1 - easeInOut(clamp01(at - 3))) : 0
     const target = whole.target.clone().lerp(close.target, near)
     const offset = whole.offset.clone().lerp(close.offset, near)
     offset.applyAxisAngle(new Vector3(0, 1, 0), l.x * 0.045)

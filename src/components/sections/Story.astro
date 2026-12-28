@@ -1,0 +1,96 @@
+---
+import type { ImageMetadata } from "astro"
+import { CACHE_PIECES } from "@/components/hero/disk-model"
+import { sizeFormatter } from "@/components/hero/size"
+import { StoryStage } from "@/components/story/StoryStage"
+import type { Locale } from "@/i18n/config"
+import { HERO_COPY } from "@/i18n/hero"
+import { SITE_COPY } from "@/i18n/site"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const copy = SITE_COPY[locale].story
+const { items, upTo, toFree, back, sampleShort } = HERO_COPY[locale]
+const size = sizeFormatter(locale, upTo)
+const [analyze, preview, confirm, clean, report] = copy.chapters
+
+// Rendered from the live scene by `node scripts/capture-hero.mjs src/assets/story "" story`.
+const renders = import.meta.glob<ImageMetadata>("/src/assets/story/*.webp", { eager: true, import: "default" })
+const stills = ["scanned", "preview", "cleaned"].flatMap((shot) =>
+  ["dark", "light"].map((theme) => ({
+    shot,
+    theme,
+    wide: renders[`/src/assets/story/${shot}-${theme}-wide.webp`],
+    narrow: renders[`/src/assets/story/${shot}-${theme}-narrow.webp`],
+  })),
+)
+---
+
+<section class="story" aria-labelledby="story-title">
+  <h2 id="story-title" class="page-gutter">{copy.title}</h2>
+  <div class="story-grid">
+    <div class="story-track">
+      <StoryStage client:visible={{ rootMargin: "100%" }} locale={locale} copy={{ items, upTo, toFree, back, sampleShort }}>
+        {
+          stills.map(
+            ({ shot, theme, wide, narrow }) =>
+              wide && narrow && (
+                <picture>
+                  <source media="(width >= 64rem)" srcset={wide.src} />
+                  <img src={narrow.src} width={narrow.width} height={narrow.height} alt="" loading="lazy" decoding="async" data-shot={shot} data-theme={theme} />
+                </picture>
+              ),
+          )
+        }
+      </StoryStage>
+    </div>
+    <div class="story-chapters">
+      <article data-chapter="analyze">
+        <h3>{analyze.title}</h3>
+        <p>{analyze.text}</p>
+        <p class="story-quote">{copy.analyzed}</p>
+      </article>
+      <article data-chapter="preview">
+        <h3>{preview.title}</h3>
+        <p>{preview.text}</p>
+        <ul class="story-steps">
+          {
+            copy.steps.map(({ id, run }) => {
+              const piece = CACHE_PIECES.find((p) => p.id === id)!
+              return (
+                <li>
+                  <span>{items[id]}</span>
+                  <b>{size(piece.gb, piece.upTo)}</b>
+                  <code>{run}</code>
+                </li>
+              )
+            })
+          }
+        </ul>
+      </article>
+      <article data-chapter="confirm">
+        <h3>{confirm.title}</h3>
+        <p>{confirm.text}</p>
+        <blockquote class="story-quote">
+          <b>{copy.confirm.question}</b>
+          {copy.confirm.body}
+        </blockquote>
+      </article>
+      <article data-chapter="clean">
+        <h3>{clean.title}</h3>
+        <p>{clean.text}</p>
+      </article>
+      <article data-chapter="report">
+        <h3>{report.title}</h3>
+        <p>{report.text}</p>
+        <blockquote class="story-quote">
+          <b class="text-brand-blue-text">{copy.report.title}</b>
+          {copy.report.body}
+        </blockquote>
+      </article>
+    </div>
+  </div>
+</section>

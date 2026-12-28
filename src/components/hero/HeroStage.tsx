@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button"
 import { useDarkTheme } from "@/hooks/use-dark-theme"
 import type { HeroCopy } from "@/i18n/hero"
 import type { Locale } from "@/i18n/config"
+import { DiskLabels } from "./DiskLabels"
 import { CACHE_PIECES, SAMPLE } from "./disk-model"
+import { sizeFormatter } from "./size"
 
 // Three.js lives only behind this import: visitors without WebGL or with reduced motion never fetch it.
 const DiskScene = lazy(() => import("./DiskScene"))
@@ -32,11 +34,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
     if (live) return () => setStage("preview")
   }, [live])
 
-  const number = new Intl.NumberFormat(locale === "pt-br" ? "pt-BR" : "en-US", {
-    minimumFractionDigits: 1,
-    maximumFractionDigits: 1,
-  })
-  const size = (gb: number, upTo = false) => `${upTo ? `${copy.upTo} ` : ""}${number.format(gb)} GB`
+  const size = sizeFormatter(locale, copy.upTo)
   const percent = (value: number) => `${(value / SAMPLE.totalGb) * 100}%`
 
   return (
@@ -65,22 +63,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
             </Suspense>
           </SceneBoundary>
         )}
-        {live &&
-          CACHE_PIECES.map((piece, i) => (
-            <span
-              key={piece.id}
-              ref={(el) => {
-                labelRefs.current[i] = el
-              }}
-              className="hero-label"
-              data-side={piece.label}
-            >
-              <span>
-                {copy.items[piece.id]}
-                <b>{size(piece.gb, piece.upTo)}</b>
-              </span>
-            </span>
-          ))}
+        {live && <DiskLabels labelRefs={labelRefs} items={copy.items} size={size} />}
       </div>
 
       <div className="hero-disk">

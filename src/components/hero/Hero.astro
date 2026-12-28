@@ -1,6 +1,5 @@
 ---
 import type { ImageMetadata } from "astro"
-import SiteHeader from "@/components/SiteHeader.astro"
 import { HeroDownload } from "@/components/hero/HeroDownload"
 import { HeroStage } from "@/components/hero/HeroStage"
 import { HERO_COPY } from "@/i18n/hero"
@@ -34,8 +33,7 @@ const stills = ["preview", "closed"].flatMap((state) =>
 ---
 
 <div class="hero">
-  <SiteHeader locale={locale} themeLabel={copy.themeToggle} />
-  <main class="hero-main">
+  <section class="hero-main">
     <div class="hero-copy page-gutter">
       <h1>
         <span>{copy.headline[0]}</span>{" "}
@@ -63,5 +61,5 @@ const stills = ["preview", "closed"].flatMap((state) =>
         ))
       }
     </HeroStage>
-  </main>
+  </section>
 </div>

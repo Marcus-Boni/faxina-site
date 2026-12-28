@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import {
   LATEST_RELEASE_API_URL,
   compareSemver,
+  isTrustedReleaseUrl,
   parseGitHubReleasePayload,
   parseSemver,
   type FaxinaRelease,
@@ -23,7 +24,9 @@ function readCachedRelease(): FaxinaRelease | null {
     if (
       typeof parsed.fetchedAt !== "number" ||
       Date.now() - parsed.fetchedAt > CACHE_TTL_MS ||
-      !parsed.release
+      !parsed.release ||
+      !isTrustedReleaseUrl(parsed.release.downloadUrl) ||
+      !isTrustedReleaseUrl(parsed.release.releaseUrl)
     ) {
       return null
     }

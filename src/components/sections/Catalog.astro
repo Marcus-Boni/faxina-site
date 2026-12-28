@@ -1,0 +1,44 @@
+---
+import type { Locale } from "@/i18n/config"
+import { SITE_COPY } from "@/i18n/site"
+
+interface Props {
+  locale: Locale
+}
+
+const copy = SITE_COPY[Astro.props.locale].catalog
+---
+
+<section class="catalog page-gutter" aria-labelledby="catalog-title">
+  <h2 id="catalog-title">{copy.title}</h2>
+  <p class="section-lead">{copy.lead}</p>
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">{copy.groupHeader}</th>
+        {
+          copy.levels.map((level) => (
+            <th scope="col">
+              <span>{level.name}</span>
+              <small>{level.rule}</small>
+            </th>
+          ))
+        }
+      </tr>
+    </thead>
+    <tbody>
+      {
+        copy.rows.map((row) => (
+          <tr>
+            <th scope="row">{row.group}</th>
+            {row.items.map((item, i) => (
+              <td data-level={copy.levels[i].name} data-empty={item ? undefined : ""}>
+                {item || <span class="sr-only">{copy.none}</span>}
+              </td>
+            ))}
+          </tr>
+        ))
+      }
+    </tbody>
+  </table>
+</section>

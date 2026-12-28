@@ -1,11 +1,5 @@
 ---
-import Hero from "@/components/hero/Hero.astro"
-import { HERO_COPY } from "@/i18n/hero"
-import BaseLayout from "@/layouts/BaseLayout.astro"
-
-const { title, description } = HERO_COPY["pt-br"]
+import LandingPage from "@/components/LandingPage.astro"
 ---
 
-<BaseLayout locale="pt-br" title={title} description={description}>
-  <Hero locale="pt-br" />
-</BaseLayout>
+<LandingPage locale="pt-br" />

@@ -1,7 +1,7 @@
 // Captures the hero from a running server: node scripts/capture-hero.mjs <outDir> [route] [stage]
 // route has no leading slash (e.g. pt-br/): Git Bash rewrites arguments that start with one.
-// stage: preview (default), cleaned, or stills, which renders the fallback images in src/assets/hero
-// from the live scene (run it again after changing the scene).
+// stage: preview (default), cleaned, or stills / story, which render the fallback images in src/assets/hero
+// and src/assets/story from the live scenes (run both again after changing the scene).
 // Every shot uses a fixed GitHub response, not the live API.
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -56,7 +56,7 @@ await Promise.all(
     const page = await browser.newPage({
       viewport: { width, height },
       hasTouch: width < 600,
-      deviceScaleFactor: width < 600 ? 2 : stage === "stills" ? 1.5 : 1,
+      deviceScaleFactor: width < 600 ? 2 : stage === "stills" || stage === "story" ? 1.5 : 1,
     })
     page.on("pageerror", (error) => {
       failed = true
@@ -85,10 +85,34 @@ await Promise.all(
     }
     await page.goto(`${origin}/${route}`)
     await page.locator('.hero-stage[data-scene="ready"]').waitFor({ state: "attached", timeout: 15_000 })
+    if (stage === "story") {
+      const theStage = page.locator(".story-stage")
+      await theStage.scrollIntoViewIfNeeded()
+      await page.locator('.story-stage[data-scene="ready"]').waitFor({ state: "attached", timeout: 15_000 })
+      await page.addStyleTag({
+        content: `html, body, .story-stage { background: transparent !important; border: 0 !important }
+          .story-stage > :not(.hero-canvas), .story h2, .story-chapters { visibility: hidden !important }`,
+      })
+      for (const [chapter, state] of [["analyze", "scanned"], ["preview", "preview"], ["report", "cleaned"]]) {
+        await page.evaluate(
+          ([c, at]) => {
+            const top = document.querySelector(`[data-chapter="${c}"]`).getBoundingClientRect().top
+            window.scrollTo({ top: top + scrollY - at * innerHeight, behavior: "instant" })
+          },
+          [chapter, width < 600 ? 0.55 : 0.3],
+        )
+        await page.waitForTimeout(2_000)
+        const png = await theStage.screenshot({ omitBackground: true })
+        const file = path.join(outDir, `${state}-${theme}-${width < 600 ? "narrow" : "wide"}.webp`)
+        stills.push([file, await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toBuffer()])
+      }
+      console.log(name, "story ok")
+      return
+    }
     if (stage === "stills") {
       await page.addStyleTag({
         content: `html, body { background: transparent !important }
-          .hero > header, .hero-copy, .hero-disk, .hero-label, .hero-key, .hero-still { visibility: hidden !important }
+          body > header, .hero-copy, .hero-disk, .hero-label, .hero-key, .hero-still { visibility: hidden !important }
           .hero-canvas { transition: none !important }`,
       })
       const still = async (state) => {

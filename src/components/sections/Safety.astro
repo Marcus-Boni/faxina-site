@@ -1,0 +1,44 @@
+---
+import { CommandLine } from "@/components/CommandLine"
+import type { Locale } from "@/i18n/config"
+import { SITE_COPY } from "@/i18n/site"
+
+interface Props {
+  locale: Locale
+}
+
+const { safety, cli, copy } = SITE_COPY[Astro.props.locale]
+---
+
+<section class="safety page-gutter" aria-labelledby="safety-title">
+  <h2 id="safety-title">{safety.title}</h2>
+  <p class="section-lead">{safety.lead}</p>
+  <dl>
+    {
+      safety.rows.map((row) => (
+        <div>
+          <dt>{row.term}</dt>
+          <dd>{row.text}</dd>
+        </div>
+      ))
+    }
+  </dl>
+</section>
+
+<section class="cli page-gutter" aria-labelledby="cli-title">
+  <div>
+    <h2 id="cli-title">{cli.title}</h2>
+    <p>{cli.text}</p>
+  </div>
+  <div class="cli-commands">
+    {
+      cli.commands.map((command) => (
+        <div>
+          <p>{command.does}</p>
+          <CommandLine client:visible command={command.run} copy={copy} label={command.does} />
+        </div>
+      ))
+    }
+    <p class="cli-note">{cli.note}</p>
+  </div>
+</section>

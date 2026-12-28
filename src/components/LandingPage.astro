@@ -1,0 +1,35 @@
+---
+import Hero from "@/components/hero/Hero.astro"
+import Catalog from "@/components/sections/Catalog.astro"
+import Demo from "@/components/sections/Demo.astro"
+import Download from "@/components/sections/Download.astro"
+import Insights from "@/components/sections/Insights.astro"
+import Safety from "@/components/sections/Safety.astro"
+import SiteFooter from "@/components/sections/SiteFooter.astro"
+import Story from "@/components/sections/Story.astro"
+import SiteHeader from "@/components/SiteHeader.astro"
+import type { Locale } from "@/i18n/config"
+import { HERO_COPY } from "@/i18n/hero"
+import BaseLayout from "@/layouts/BaseLayout.astro"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const { title, description, themeToggle } = HERO_COPY[locale]
+---
+
+<BaseLayout locale={locale} title={title} description={description}>
+  <SiteHeader locale={locale} themeLabel={themeToggle} />
+  <main>
+    <Hero locale={locale} />
+    <Story locale={locale} />
+    <Demo locale={locale} />
+    <Catalog locale={locale} />
+    <Insights locale={locale} />
+    <Safety locale={locale} />
+    <Download locale={locale} />
+  </main>
+  <SiteFooter locale={locale} />
+</BaseLayout>

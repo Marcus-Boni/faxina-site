@@ -1,0 +1,19 @@
+---
+import { DownloadPanel } from "@/components/DownloadPanel"
+import type { Locale } from "@/i18n/config"
+import { SITE_COPY } from "@/i18n/site"
+import { getLatestRelease } from "@/lib/release"
+
+interface Props {
+  locale: Locale
+}
+
+const { locale } = Astro.props
+const { download, copy } = SITE_COPY[locale]
+const release = { ...(await getLatestRelease()), notes: "" }
+---
+
+<section id="download" class="download page-gutter" aria-labelledby="download-title">
+  <h2 id="download-title">{download.title}</h2>
+  <DownloadPanel client:visible initialRelease={release} locale={locale} copy={download} copyLabels={copy} />
+</section>
