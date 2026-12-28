@@ -1,5 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { sizeFormatter } from "../src/components/hero/size.ts"
 import {
   CACHE_PIECES,
   DRIVE,
@@ -41,4 +42,11 @@ test("open pieces stay inside the drive's free space", () => {
   for (const piece of CACHE_PIECES) {
     assert.ok(USED_LENGTH + RECLAIM_LENGTH + piece.slide < DRIVE.length, piece.id)
   }
+})
+
+test("sizes are written as the app writes them", () => {
+  const en = sizeFormatter("en", "up to")
+  const pt = sizeFormatter("pt-br", "até")
+  assert.deepEqual([en(8.4), en(20.9, true), en(0.3), en(0)], ["8.4 GB", "up to 20.9 GB", "307 MB", "0.0 GB"])
+  assert.deepEqual([pt(8.4), pt(0.3)], ["8,4 GB", "307 MB"])
 })

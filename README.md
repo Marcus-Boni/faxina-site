@@ -25,6 +25,14 @@ pnpm test:e2e               # Playwright cross-browser suite
 pnpm check                  # Full typecheck + lint + unit tests + production build
 ```
 
+Pictures taken from the live 3D scene (with `pnpm dev` running). Take them again after changing the model, the light or the sample data:
+
+```powershell
+node scripts/capture-hero.mjs src/assets/hero "" stills    # hero stills
+node scripts/capture-hero.mjs src/assets/story "" story    # stills beside the chapters
+node scripts/capture-og.mjs                                # social cards, one per language
+```
+
 ## Automatic GitHub Release Sync
 
 Every version badge, `.zip` download link, file size, `SHA256SUMS` link, `gh attestation verify` command, and release notes reference comes automatically from `Marcus-Boni/faxina` GitHub Releases via a 3-layer strategy:
@@ -57,6 +65,9 @@ Before keeping any registry component, verify its license, `prefers-reduced-moti
 | `src/lib/release-client.ts` | Browser live-sync hook (`useLatestRelease`) with 15-min `sessionStorage` cache |
 | `src/data/release-fallback.json` | Offline fallback snapshot (seeded from real `v0.10.0` release data) |
 | `src/styles/global.css` | Faxina v0.10.0 design tokens (dark & light) and motion curves |
+| `src/components/hero/disk-model.ts`, `src/components/demo/demo-state.ts`, `src/lib/sample-folders.ts` | The one sample drive behind every number on the page. Change them together |
+| `src/components/three/` | Life of a 3D scene: load near the screen, draw only while visible, fall back to a still |
+| `src/i18n/hero.ts`, `site.ts`, `demo.ts` | All visitor-facing text, in both languages |
 | `src/i18n/config.ts` | Bilingual routing (`en` / `pt-br`), `BASE_URL` and `hreflang` helpers |
 | `src/hooks/use-prefers-reduced-motion.ts` | Live `prefers-reduced-motion` subscription hook |
 | `src/assets/app/` | Real v0.10.0 desktop screenshots (`limpeza-dark.png`, `cleanup-light.png`) |

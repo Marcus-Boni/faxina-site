@@ -9,7 +9,6 @@ export const LATEST_RELEASE_PAGE_URL = `${RELEASES_PAGE_URL}/latest`
 export const LATEST_RELEASE_API_URL = `https://api.github.com/repos/${GITHUB_REPO}/releases/latest`
 
 const TRUSTED_RELEASE_PREFIX = `${RELEASES_PAGE_URL}/`
-const WINDOWS_ZIP_PATTERN = /^faxina-v\d+\.\d+\.\d+-windows-x64\.zip$/
 
 export type ReleaseSource = "github-build" | "github-live" | "fallback"
 
@@ -125,17 +124,11 @@ export function parseGitHubReleasePayload(
   if (!isTrustedReleaseUrl(releaseUrl)) return null
 
   const rawAssets = Array.isArray(data.assets) ? (data.assets as GitHubReleaseAssetPayload[]) : []
-  const zipAsset = rawAssets.find(
-    (asset) => typeof asset?.name === "string" && WINDOWS_ZIP_PATTERN.test(asset.name),
-  )
-
-  if (!zipAsset || typeof zipAsset.name !== "string") return null
-  const downloadUrl =
-    typeof zipAsset.browser_download_url === "string" &&
-    isTrustedReleaseUrl(zipAsset.browser_download_url)
-      ? zipAsset.browser_download_url
-      : `${RELEASES_PAGE_URL}/download/${tag}/${zipAsset.name}`
-
+  // The file of this very version: a release with an older ZIP attached would announce one and deliver the other.
+  const assetName = `faxina-${tag}-windows-x64.zip`
+  const zipAsset = rawAssets.find((asset) => asset?.name === assetName)
+  if (!zipAsset) return null
+  const downloadUrl = `${RELEASES_PAGE_URL}/download/${tag}/${assetName}`
   if (!isTrustedReleaseUrl(downloadUrl)) return null
 
   const checksumsAsset = rawAssets.find((asset) => asset?.name === "SHA256SUMS")
@@ -157,12 +150,12 @@ export function parseGitHubReleasePayload(
     name: typeof data.name === "string" && data.name.trim() ? data.name.trim() : `Faxina ${tag}`,
     publishedAt: typeof data.published_at === "string" ? data.published_at : "",
     releaseUrl,
-    assetName: zipAsset.name,
+    assetName,
     assetSizeBytes,
     downloadUrl,
     sha256: extractSha256(zipAsset.digest),
     checksumsUrl,
-    attestationCommand: `gh attestation verify ${zipAsset.name} --repo ${GITHUB_REPO}`,
+    attestationCommand: `gh attestation verify ${assetName} --repo ${GITHUB_REPO}`,
     notes: typeof data.body === "string" ? data.body.trim() : "",
     source,
   }

@@ -39,7 +39,7 @@ test("a visitor picks, previews, confirms and reads the report", async ({ page }
 
   await app.getByRole("button", { name: "Back to the list" }).click()
   await expect(app.getByRole("heading", { name: "55.8 GB free on drive C:" })).toBeVisible()
-  await expect(app.getByText("Repeated Biome copies")).toHaveCount(0)
+  await expect(app.getByText("Gradle cache")).toHaveCount(0)
 
   await page.getByRole("button", { name: "Start over" }).click()
   await expect(blue).toHaveText("20.9 GB")
@@ -55,7 +55,7 @@ test("the other screens answer too", async ({ page }) => {
   await expect(app.getByRole("list", { name: "Mapa" })).toContainText("Roaming")
 
   await app.getByRole("button", { name: "Histórico" }).click()
-  await expect(app.getByRole("heading", { name: "26,4 GB devolvidos desde out 2026" })).toBeVisible()
+  await expect(app.getByRole("heading", { name: "26,3 GB devolvidos desde out 2026" })).toBeVisible()
 
   await app.getByRole("button", { name: "Check-up" }).click()
   await app.getByRole("button", { name: "Fazer check-up" }).click()
@@ -93,9 +93,64 @@ test("stopping leaves the rest on the list", async ({ page }) => {
   await app.getByRole("button", { name: "Preview cleanup" }).click()
   await app.getByRole("button", { name: /^Delete up to/ }).click()
   await app.getByRole("button", { name: "Delete for good" }).click()
-  await app.getByRole("button", { name: "Stop" }).click()
+  await app.getByRole("button", { name: "Stop" }).focus()
+  await page.keyboard.press("Enter")
   await expect(app.getByRole("heading", { name: "Cleanup stopped" })).toBeVisible()
   await expect(app.getByText("Did not run").first()).toBeVisible()
+  // The keyboard is still on the button that stopped it, now the way back.
+  await expect(app.getByRole("button", { name: "Back to the list" })).toBeFocused()
+})
+
+test("select all changes only what the search shows", async ({ page }) => {
+  const app = await openDemo(page)
+  await expect(async () => {
+    await app.getByRole("searchbox").fill("")
+    await app.getByRole("searchbox").fill("uv")
+    await expect(app.getByRole("checkbox", { name: /Temporary files/ })).toHaveCount(0, { timeout: 1000 })
+  }).toPass()
+  // The name is part of the target, not only the box.
+  await app.getByRole("heading", { name: "Package managers" }).locator("label").click({ position: { x: 90, y: 18 } })
+  await expect(app.getByTestId("demo-summary")).toHaveText("4 items · up to 16.4 GB")
+  await app.getByRole("searchbox").fill("zzz")
+  await expect(app.getByRole("status").filter({ hasText: "Nothing on the list matches." })).toBeVisible()
+})
+
+test("the question survives a double click, and Escape closes it after a click on its text", async ({ page }) => {
+  const app = await openDemo(page)
+  await app.getByRole("button", { name: "Preview cleanup" }).click()
+  await app.getByRole("button", { name: /^Delete up to/ }).dblclick()
+  const question = app.getByRole("alertdialog")
+  await expect(question).toBeVisible()
+  await question.getByText("Files do not go to the Recycle Bin").click()
+  await page.keyboard.press("Escape")
+  await expect(question).toHaveCount(0)
+})
+
+test("the cleanup goes on while the visitor looks at another screen", async ({ page }) => {
+  const app = await openDemo(page)
+  await app.getByRole("button", { name: "Preview cleanup" }).click()
+  await app.getByRole("button", { name: /^Delete up to/ }).click()
+  await app.getByRole("button", { name: "Delete for good" }).click()
+  await app.getByRole("button", { name: "Explore" }).click()
+  await page.waitForTimeout(4200) // five steps and the report, 0.6 s each
+  await app.getByRole("button", { name: "Clean up", exact: true }).click()
+  await expect(app.getByRole("heading", { name: "20.9 GB back" })).toBeVisible({ timeout: 300 })
+})
+
+test("opening a folder moves the keyboard to its name", async ({ page }) => {
+  const app = await openDemo(page)
+  await app.getByRole("button", { name: "Explore" }).click()
+  await app.getByRole("button", { name: /^Local/ }).focus()
+  await page.keyboard.press("Enter")
+  await expect(app.locator('[aria-current="location"]')).toBeFocused()
+  await expect(app.locator('[aria-current="location"]')).toHaveText("Local")
+})
+
+test("a phone shows a useful piece of the list", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const app = await openDemo(page, "/pt-br/")
+  await app.getByRole("button", { name: "30 GB" }).click()
+  expect(await app.locator(".app-scroll").evaluate((list) => list.clientHeight)).toBeGreaterThanOrEqual(250)
 })
 
 test("nothing in the window is wider than the phone", async ({ page }) => {

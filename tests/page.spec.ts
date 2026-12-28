@@ -23,7 +23,7 @@ const answer = (page: Page, json: object) => page.route(GITHUB_API, (route) => r
 /** Puts a chapter where it is read, as a scroll would. */
 const read = (page: Page, chapter: string) =>
   page.locator(`[data-chapter="${chapter}"]`).evaluate((element) => {
-    const at = matchMedia("(width >= 64rem)").matches ? 0.3 : 0.55
+    const at = matchMedia("(width >= 64rem)").matches ? 0.3 : 0.4
     window.scrollTo({ top: element.getBoundingClientRect().top + scrollY - at * innerHeight, behavior: "instant" })
   })
 
@@ -37,7 +37,7 @@ test("every download point follows a newer release", async ({ page }) => {
   await expect(section.locator(`a[href="${RELEASES}/download/v0.11.0/faxina-v0.11.0-windows-x64.zip"]`)).toHaveCount(2)
   await expect(section.locator(`a[href="${RELEASES}/download/v0.11.0/SHA256SUMS"]`)).toBeVisible()
   await expect(section.locator(`a[href="${RELEASES}/tag/v0.11.0"]`)).toBeVisible()
-  await expect(section.locator("code")).toHaveText(
+  await expect(section.locator(".command code")).toHaveText(
     "gh attestation verify faxina-v0.11.0-windows-x64.zip --repo Marcus-Boni/faxina",
   )
   await expect(section).toContainText("20.0 MB")
@@ -92,7 +92,8 @@ test("scrolling runs the cleanup forwards and backwards", async ({ page }) => {
   await expect(page.locator('.story-stage[data-scene="ready"]')).toBeAttached()
   await expect(stage).toHaveAttribute("data-shot", "scanned")
   await read(page, "confirm")
-  await expect(stage).toHaveAttribute("data-shot", "preview")
+  await expect(stage).toHaveAttribute("data-shot", "confirm")
+  await expect(stage.locator(".hero-key")).toContainText("To free") // nothing is back before the cleanup
   await read(page, "report")
   await expect(stage).toHaveAttribute("data-shot", "cleaned")
   await expect(stage.locator(".hero-key")).toContainText("Back")
@@ -101,13 +102,81 @@ test("scrolling runs the cleanup forwards and backwards", async ({ page }) => {
   await expect(stage.locator(".hero-key")).toContainText("up to 20.9 GB")
 })
 
+test("a page that opens in the middle of the story shows that point, not its start", async ({ page }) => {
+  // A scene that replayed the cleanup would name its pieces on the way.
+  await page.addInitScript(() => {
+    const seen = window as unknown as { named: number }
+    seen.named = 0
+    new MutationObserver((changes) => {
+      for (const { target } of changes)
+        if ((target as Element).matches(".story-stage .hero-label"))
+          seen.named = Math.max(seen.named, Number((target as HTMLElement).style.opacity))
+    }).observe(document, { subtree: true, attributeFilter: ["style"] })
+  })
+  // The scene arrives late, after the visitor scrolled to the end.
+  await page.route(/DiskScene/, async (route) => (await new Promise((done) => setTimeout(done, 1500)), route.continue()))
+  await page.goto("/")
+  await read(page, "report")
+  await page.locator('.story-stage[data-scene="ready"]').waitFor({ state: "attached" })
+  await page.waitForTimeout(500)
+  expect(await page.evaluate(() => (window as unknown as { named: number }).named)).toBe(0)
+})
+
+test("turning motion off keeps the reader in place", async ({ page }) => {
+  await page.goto("/")
+  await read(page, "clean")
+  await page.locator('.story-stage[data-scene="ready"]').waitFor({ state: "attached" })
+  const top = () => page.locator('[data-chapter="clean"]').evaluate((element) => element.getBoundingClientRect().top)
+  const before = await top()
+  await page.emulateMedia({ reducedMotion: "reduce" })
+  await expect(page.locator("html")).toHaveAttribute("data-motion", "reduced")
+  await expect.poll(async () => Math.abs((await top()) - before)).toBeLessThan(3)
+})
+
+test("the theme chosen on another page is there when the visitor comes back", async ({ page }) => {
+  await page.goto("/")
+  const dark = await page.locator("html").evaluate((html) => html.classList.contains("dark"))
+  await page.evaluate((next) => {
+    localStorage.setItem("faxina:theme", next)
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }))
+  }, dark ? "light" : "dark")
+  await expect.poll(() => page.locator("html").evaluate((html) => html.classList.contains("dark"))).toBe(!dark)
+})
+
+test("the keyboard can skip to the content and past the demo", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "Safari leaves links out of the Tab order unless the system asks for them")
+  await page.goto("/pt-br/")
+  await page.keyboard.press("Tab")
+  await expect(page.getByRole("link", { name: "Pular para o conteúdo" })).toBeFocused()
+  const skip = page.getByRole("link", { name: "Pular a janela interativa" })
+  await skip.focus()
+  await page.keyboard.press("Enter")
+  await expect(page.locator("#catalog")).toBeFocused()
+})
+
+test("large text on a small phone never cuts the page", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 })
+  await answer(page, release("v2027.1228.15304"))
+  await page.goto("/")
+  await page.addStyleTag({ content: "html { font-size: 125% }" })
+  await expect(page.getByTestId("download")).toContainText("v2027")
+  const cut = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll("body > header a, .hero-copy *, .download-panel *")]
+        .filter((e) => !e.closest(".sr-only, code") && e.getBoundingClientRect().right > innerWidth + 1)
+        .map((e) => `${e.tagName} ${e.textContent}`),
+    )
+  expect(await cut()).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320)
+})
+
 test.describe("with reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } })
 
   test("the story is told with pictures", async ({ page }) => {
     await page.goto("/")
     const picture = page.locator(".story-still img").filter({ visible: true })
-    for (const [chapter, shot] of [["analyze", "scanned"], ["confirm", "preview"], ["report", "cleaned"]] as const) {
+    for (const [chapter, shot] of [["analyze", "scanned"], ["confirm", "confirm"], ["report", "cleaned"]] as const) {
       await read(page, chapter)
       await expect(picture).toHaveCount(1)
       await expect(picture).toHaveAttribute("data-shot", shot)

@@ -34,7 +34,7 @@ export function HeroDownload({ initialRelease, locale, copy }: HeroDownloadProps
         <span>{copy.portable}</span>
         {size && <span>{size}</span>}
         {date && <time dateTime={release.publishedAt}>{date}</time>}
-        <a href={release.releaseUrl} className="text-foreground underline decoration-border underline-offset-4 hover:decoration-current">
+        <a href={release.releaseUrl} className="text-foreground underline decoration-muted-foreground underline-offset-4 hover:decoration-current">
           {copy.notes}
         </a>
       </p>

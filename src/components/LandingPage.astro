@@ -10,6 +10,7 @@ import Story from "@/components/sections/Story.astro"
 import SiteHeader from "@/components/SiteHeader.astro"
 import type { Locale } from "@/i18n/config"
 import { HERO_COPY } from "@/i18n/hero"
+import { SITE_COPY } from "@/i18n/site"
 import BaseLayout from "@/layouts/BaseLayout.astro"
 
 interface Props {
@@ -21,8 +22,9 @@ const { title, description, themeToggle } = HERO_COPY[locale]
 ---
 
 <BaseLayout locale={locale} title={title} description={description} ogImage={`og/${locale}.jpg`}>
+  <a class="skip-link" href="#content">{SITE_COPY[locale].skip.content}</a>
   <SiteHeader locale={locale} themeLabel={themeToggle} />
-  <main>
+  <main id="content" tabindex="-1">
     <Hero locale={locale} />
     <Story locale={locale} />
     <Demo locale={locale} />

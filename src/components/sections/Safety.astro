@@ -1,5 +1,6 @@
 ---
 import { CommandLine } from "@/components/CommandLine"
+import { InlineText } from "@/components/InlineText"
 import type { Locale } from "@/i18n/config"
 import { SITE_COPY } from "@/i18n/site"
 
@@ -18,7 +19,7 @@ const { safety, cli, copy } = SITE_COPY[Astro.props.locale]
       safety.rows.map((row) => (
         <div>
           <dt>{row.term}</dt>
-          <dd>{row.text}</dd>
+          <dd><InlineText text={row.text} /></dd>
         </div>
       ))
     }

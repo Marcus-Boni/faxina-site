@@ -6,15 +6,15 @@ const at = (...tops: number[]) => storyAt(tops, 0.8, 0.3)
 
 test("the scene is closed before the first chapter and whole again after the last", () => {
   assert.equal(at(1, 2, 3, 4, 5), 0)
-  assert.equal(at(-4, -3, -2, -1, 0), 4)
+  assert.equal(at(-4, -3, -2, -1, 0), 5)
 })
 
 test("each chapter lands on its own scene and holds it while it is read", () => {
   assert.equal(at(0.3, 1, 2, 3, 4), 1)
   assert.equal(at(0, 0.9, 2, 3, 4), 1)
   assert.equal(at(-1, 0.3, 1, 2, 3), 2)
-  assert.equal(at(-2, -1, 0.3, 1, 2), 2, "confirming deletes nothing")
-  assert.equal(at(-3, -2, -1, 0.3, 1), 3)
+  assert.equal(at(-2, -1, 0.3, 1, 2), 3)
+  assert.equal(at(-3, -2, -1, 0.3, 1), 4)
 })
 
 test("scrolling never runs the story backwards", () => {
@@ -25,9 +25,9 @@ test("scrolling never runs the story backwards", () => {
     assert.ok(now >= last)
     last = now
   }
-  assert.equal(last, 4)
+  assert.equal(last, 5)
 })
 
 test("static pictures follow the same story", () => {
-  assert.deepEqual([0, 1, 2, 3, 4].map(shotAt), ["scanned", "scanned", "preview", "cleaned", "cleaned"])
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(shotAt), ["scanned", "scanned", "preview", "confirm", "cleaned", "cleaned"])
 })

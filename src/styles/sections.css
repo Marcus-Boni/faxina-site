@@ -27,7 +27,7 @@
 
   .text-link {
     text-decoration: underline;
-    text-decoration-color: var(--border);
+    text-decoration-color: var(--muted-foreground);
     text-underline-offset: 4px;
     transition: text-decoration-color 160ms ease;
   }
@@ -38,19 +38,55 @@
     }
   }
 
+  /* Code inside a sentence. */
+  :where(main > :not(.demo)) :is(p, dd, td, small) > code,
+  .catalog td span > code {
+    font-size: 0.9em;
+    color: var(--foreground);
+    overflow-wrap: anywhere;
+  }
+
+  /* Shown only while it holds the keyboard focus. */
+  .skip-link:not(:focus) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .skip-link:focus {
+    position: absolute;
+    z-index: 20;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--background);
+    font-weight: 500;
+  }
+
+  body > .skip-link:focus {
+    top: 0.5rem;
+    left: 0.5rem;
+  }
+
+  :is(#content, #catalog):focus {
+    outline: none;
+  }
+
   /* ---- How a cleanup runs ---- */
 
   main > .story {
     padding-block: clamp(3rem, 8vw, 6rem) 0;
   }
 
-  /* Phone: the drive holds the top of the screen and the chapters pass under it. */
+  /* Phone: the drive holds the top third of the screen, with its names, and the chapters pass under it. */
   .story-stage {
     position: sticky;
     top: 0;
     z-index: 1;
-    height: 44svh;
-    min-height: 17rem;
+    height: 34svh;
+    overflow-x: clip; /* names wait outside the frame until the camera closes in */
     border-bottom: 1px solid var(--border);
     background: var(--background);
   }
@@ -72,18 +108,58 @@
       width: 100%;
       height: 100%;
       object-fit: contain;
+      object-position: right center; /* where the live drive stands */
     }
   }
 
+  /* The picture leaves only once the live drive covers it. */
   .story-stage[data-scene="ready"] .story-still {
     visibility: hidden;
+    transition: visibility 0s 400ms;
+  }
+
+  @media (width < 64rem) and (height >= 34rem) {
+    .story-stage .hero-label {
+      display: block;
+
+      > span {
+        font-size: 0.75rem;
+        font-weight: 600;
+      }
+
+      b {
+        display: none;
+      }
+
+      &[data-side="right"]::before {
+        width: 0.75rem;
+      }
+
+      &[data-side="right"] > span {
+        left: 1.25rem;
+      }
+
+      &[data-side="top"] > span {
+        bottom: 1.625rem;
+      }
+
+      &[data-side="bottom"]::before {
+        height: 0.875rem;
+      }
+
+      &[data-side="bottom"] > span {
+        top: 1.25rem;
+      }
+    }
   }
 
   html:not(.dark) .story-stage[data-shot="scanned"] [data-theme="light"][data-shot="scanned"],
   html:not(.dark) .story-stage[data-shot="preview"] [data-theme="light"][data-shot="preview"],
+  html:not(.dark) .story-stage[data-shot="confirm"] [data-theme="light"][data-shot="confirm"],
   html:not(.dark) .story-stage[data-shot="cleaned"] [data-theme="light"][data-shot="cleaned"],
   .dark .story-stage[data-shot="scanned"] [data-theme="dark"][data-shot="scanned"],
   .dark .story-stage[data-shot="preview"] [data-theme="dark"][data-shot="preview"],
+  .dark .story-stage[data-shot="confirm"] [data-theme="dark"][data-shot="confirm"],
   .dark .story-stage[data-shot="cleaned"] [data-theme="dark"][data-shot="cleaned"] {
     display: block;
   }
@@ -110,7 +186,7 @@
 
   /* Only the live sequence needs room to run. */
   [data-motion="ok"] .story-chapters article {
-    min-height: 58svh;
+    min-height: 46svh;
   }
 
   .story-quote {
@@ -167,7 +243,7 @@
 
       > h2 {
         grid-area: 1 / 2;
-        padding: 32svh clamp(1.25rem, 4vw, 4rem) 0 0;
+        padding: 20svh clamp(1.25rem, 4vw, 4rem) 0 0;
       }
     }
 
@@ -201,7 +277,7 @@
     }
 
     [data-motion="ok"] .story-chapters article {
-      min-height: 84svh;
+      min-height: 62svh;
     }
   }
 
@@ -419,6 +495,13 @@
 
       b {
         white-space: nowrap;
+      }
+    }
+
+    @container (width < 3.75rem) {
+      li > * {
+        padding-inline: 0.1875rem;
+        font-size: 0.6875rem;
       }
     }
 
@@ -653,8 +736,9 @@
       min-width: 2.75rem;
       min-height: 2.75rem;
 
+      /* The icon says "copied" on its own; "select and copy" needs its words. */
       @media (width < 40rem) {
-        span {
+        &:not([data-failed]) span {
           display: none;
         }
       }
@@ -662,7 +746,7 @@
   }
 
   /* Beats the button's own display utility: without JavaScript there is nothing to press. */
-  html:not([data-motion]) .command-copy {
+  html:not([data-motion]) :is(.command-copy, #theme-toggle) {
     display: none !important;
   }
 
@@ -682,6 +766,7 @@
 
   .download-panel {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 3rem;
     margin-top: 2rem;
   }

@@ -93,13 +93,13 @@ await Promise.all(
         content: `html, body, .story-stage { background: transparent !important; border: 0 !important }
           .story-stage > :not(.hero-canvas), .story h2, .story-chapters { visibility: hidden !important }`,
       })
-      for (const [chapter, state] of [["analyze", "scanned"], ["preview", "preview"], ["report", "cleaned"]]) {
+      for (const [chapter, state] of [["analyze", "scanned"], ["preview", "preview"], ["confirm", "confirm"], ["report", "cleaned"]]) {
         await page.evaluate(
           ([c, at]) => {
             const top = document.querySelector(`[data-chapter="${c}"]`).getBoundingClientRect().top
             window.scrollTo({ top: top + scrollY - at * innerHeight, behavior: "instant" })
           },
-          [chapter, width < 600 ? 0.55 : 0.3],
+          [chapter, width < 600 ? 0.4 : 0.3],
         )
         await page.waitForTimeout(2_000)
         const png = await theStage.screenshot({ omitBackground: true })

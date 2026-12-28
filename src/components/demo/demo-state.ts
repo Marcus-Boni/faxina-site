@@ -1,6 +1,6 @@
 /** The sample drive of the demo window and the app's own selection rules (crates/app/src/state/pick.rs, v0.10.0). */
 
-export type Group = "windows" | "packages" | "projects" | "editors" | "browsers" | "docker" | "ai" | "android" | "look"
+export type Group = "windows" | "packages" | "projects" | "browsers" | "docker" | "ai" | "android" | "look"
 export type Risk = "safe" | "rebuild" | "loss"
 
 interface SampleItem {
@@ -27,12 +27,12 @@ const HOME = "C:\\Users\\ana"
 export const ITEMS = [
   { id: "temp", group: "windows", gb: 2.3, risk: "safe", preselect: true, run: `${HOME}\\AppData\\Local\\Temp` },
   { id: "bin", group: "windows", gb: 0.3, risk: "loss", run: "C:\\$Recycle.Bin" },
+  { id: "gradle", group: "packages", gb: 8.4, risk: "safe", preselect: true, run: `${HOME}\\.gradle\\caches` },
   { id: "uv", group: "packages", gb: 4.5, estimate: true, risk: "safe", preselect: true, run: "uv cache prune" },
   { id: "pnpm", group: "packages", gb: 4.1, estimate: true, risk: "safe", preselect: true, run: "pnpm store prune" },
   { id: "npm", group: "packages", gb: 1.6, risk: "safe", preselect: true, run: "npm cache clean --force" },
   { id: "target", group: "projects", gb: 4, risk: "rebuild", idleDays: 35, run: `${HOME}\\projetos\\api-pagamentos\\target` },
   { id: "modules", group: "projects", gb: 0.2, risk: "rebuild", idleDays: 107, run: `${HOME}\\projetos\\loja\\node_modules` },
-  { id: "biome", group: "editors", gb: 8.4, risk: "safe", preselect: true, run: `${HOME}\\AppData\\Roaming\\Code\\User\\workspaceStorage` },
   { id: "edge", group: "browsers", gb: 5.5, risk: "safe", closeFirst: "Microsoft Edge", run: `${HOME}\\AppData\\Local\\Microsoft\\Edge` },
   { id: "docker", group: "docker", gb: 0, risk: "rebuild", shown: "blocked" },
   { id: "claude", group: "ai", gb: 3.2, risk: "loss", run: `${HOME}\\.claude\\projects` },
@@ -48,8 +48,8 @@ export const GROUPS = [...new Set(ALL.map((item) => item.group))]
 export const DRIVE = { total: 475, free: 27.5 }
 export const GOALS = [10, 20, 30] as const
 
-/** What the preview runs, in order: `pnpm` prunes after the `node_modules` that link to its store. */
-const RUN_ORDER: readonly DemoItemId[] = ["temp", "uv", "modules", "pnpm", "npm", "target", "biome", "edge", "claude", "bin"]
+/** What the preview runs, in the app's order (engine.rs `rank`): folders, commands, pnpm after the projects that link to it, Recycle Bin. */
+const RUN_ORDER: readonly DemoItemId[] = ["edge", "claude", "gradle", "target", "modules", "temp", "npm", "uv", "pnpm", "bin"]
 
 export type View = "clean" | "explore" | "history" | "checkup"
 export type Stage = "list" | "preview" | "confirm" | "cleaning" | "report"
@@ -72,7 +72,8 @@ export interface DemoState {
 export type DemoAction =
   | { type: "show"; view: View }
   | { type: "toggle"; id: DemoItemId }
-  | { type: "group"; group: Group }
+  /** "Select all" of a group, on the rows that are on screen: a search leaves the hidden ones alone. */
+  | { type: "bulk"; ids: readonly DemoItemId[] }
   | { type: "quick" }
   | { type: "goal"; target: number }
   | { type: "stage"; stage: "list" | "preview" | "confirm" }
@@ -168,10 +169,8 @@ export function demoReducer(state: DemoState, action: DemoAction): DemoState {
       return { ...state, view: action.view }
     case "toggle":
       return own(state, [action.id], !state.picked.includes(action.id))
-    case "group": {
-      const bulk = itemsLeft(state).filter((item) => item.group === action.group && inBulk(item))
-      return own(state, idsOf(bulk), !bulk.every((item) => has(state.picked, item)))
-    }
+    case "bulk":
+      return own(state, action.ids, !action.ids.every((id) => state.picked.includes(id)))
     case "quick":
       return { ...state, picked: idsOf(quickItems(state)), goal: null, byGoal: [], refused: [] }
     case "goal":

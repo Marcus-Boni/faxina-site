@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from "react"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { Canvas, useFrame, useThree } from "@react-three/fiber"
 import {
   BoxGeometry,
@@ -7,23 +7,27 @@ import {
   EdgesGeometry,
   type Group,
   type InstancedMesh,
+  type LineSegments,
   Matrix4,
   type Mesh,
   MeshStandardMaterial,
   Object3D,
   PerspectiveCamera,
+  PlaneGeometry,
   Vector3,
   type WebGLProgramParametersWithUniforms,
 } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { CACHE_PIECES, DRIVE, RECLAIM_LENGTH, USED_LENGTH } from "./disk-model"
 
-/** Story position: 0 closed, 1 scanned, 2 open for review, 3 cleaned. Reversible at any point. */
-const STORY = { closed: 0, scanned: 1, preview: 2, cleaned: 3 } as const
+/** Story position: 0 closed, 1 scanned, 2 open for review, 3 gathered to confirm, 4 cleaned. Reversible at any point. */
+const STORY = { closed: 0, preview: 2, cleaned: 4 } as const
 
 /** The closed drive holds still for a moment, so the eye finds it before it moves. */
 const HOLD_MS = 350
-const SECONDS = { scan: 1.5, open: 0.75, clean: 0.8 } as const
+const SECONDS = { scan: 1.5, open: 0.75, gather: 0.35, clean: 0.8 } as const
+/** Reviewed one by one, the pieces stand apart. To be confirmed, they stand as one. */
+const GATHERED = 0.65
 const GAP = 0.04
 const COLUMNS = 17
 const PITCH = USED_LENGTH / COLUMNS
@@ -37,6 +41,8 @@ interface SceneProps {
   labelRefs: RefObject<(HTMLElement | null)[]>
   dark: boolean
   onReady: () => void
+  /** The opening is over: the pieces are out and named. */
+  onOpen?: () => void
 }
 
 interface DiskSceneProps extends SceneProps {
@@ -62,9 +68,11 @@ function frameDrive(width: number, height: number, from = 0) {
   // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
   const narrow = !matchMedia("(width >= 64rem)").matches
   const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
-  const pad = narrow
-    ? { top: 14, right: 14, bottom: 14, left: 14 }
-    : { top: 64, right: 164, bottom: 60, left: 8 }
+  const pad = !narrow
+    ? { top: 64, right: 164, bottom: 84, left: 8 }
+    : from // the close shot of a phone carries names; a low screen has no room for them
+      ? { top: Math.min(40, height * 0.13), right: 76, bottom: Math.min(48, height * 0.15), left: 14 }
+      : { top: 14, right: 14, bottom: 14, left: 14 }
   const { length, side } = DRIVE
   const corners = [from, length].flatMap((x) =>
     [0, side].flatMap((y) => [0, side].map((z) => new Vector3(x, y, z))),
@@ -146,7 +154,7 @@ function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: bool
 
     const at = story.current
     // In for the review, back out for the report.
-    const near = closeUp ? easeInOut(clamp01(at - 0.8)) * (1 - easeInOut(clamp01(at - 3))) : 0
+    const near = closeUp ? easeInOut(clamp01(at - 0.8)) * (1 - easeInOut(clamp01(at - 4))) : 0
     const target = whole.target.clone().lerp(close.target, near)
     const offset = whole.offset.clone().lerp(close.offset, near)
     offset.applyAxisAngle(new Vector3(0, 1, 0), l.x * 0.045)
@@ -178,15 +186,16 @@ function contactShadow(): CanvasTexture {
   return new CanvasTexture(canvas)
 }
 
-function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }: SceneProps & { story: RefObject<number> }) {
+function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, onOpen }: SceneProps & { story: RefObject<number> }) {
   const { gl, camera, size, invalidate } = useThree()
   const blocks = useRef<InstancedMesh>(null)
   const pieces = useRef<Group>(null)
   const niche = useRef<Group>(null)
-  const scanLine = useRef<Mesh>(null)
+  const scanLine = useRef<LineSegments>(null)
   const target = STORY[stage]
   const readyAt = useRef(0)
   const dirty = useRef(true)
+  const opened = useRef(false)
 
   const colors = useMemo(() => {
     void dark // the tokens change with the theme class
@@ -196,7 +205,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
       used,
       joint: used.clone().multiplyScalar(dark ? 0.32 : 0.62),
       back,
-      wall: back.clone().lerp(readToken("--background"), 0.38),
+      floor: back.clone().multiplyScalar(0.78),
       ink: readToken("--foreground"),
       outline: new Color(dark ? "#6b6b6b" : "#8a8a8a"),
     }
@@ -220,6 +229,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
       ),
       drive: new EdgesGeometry(new BoxGeometry(DRIVE.length, DRIVE.side, DRIVE.side)),
       niche: new EdgesGeometry(new BoxGeometry(RECLAIM_LENGTH, DRIVE.side, DRIVE.side)),
+      scan: new EdgesGeometry(new PlaneGeometry(DRIVE.side + 0.04, DRIVE.side + 0.04)),
     }),
     [],
   )
@@ -246,7 +256,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
           `#include <color_fragment>
           float scanD = vScanX - uScan;
           float scanTrail = smoothstep(-3.2, 0.0, scanD) * (1.0 - step(0.0, scanD));
-          diffuseColor.rgb = mix(diffuseColor.rgb, uInk, scanTrail * scanTrail * 0.42);`,
+          float scanFront = step(-0.12, scanD) * (1.0 - step(0.0, scanD));
+          diffuseColor.rgb = mix(diffuseColor.rgb, uInk, max(scanTrail * scanTrail * 0.24, scanFront * 0.85));`,
         )
     }
     return material
@@ -259,6 +270,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
       geometry.pieces.forEach((piece) => piece.dispose())
       geometry.drive.dispose()
       geometry.niche.dispose()
+      geometry.scan.dispose()
       blockMaterial.dispose()
       shadowTexture.dispose()
     },
@@ -291,10 +303,11 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
 
   useEffect(() => {
     if (!progress) return
-    const wake = () => invalidate()
+    // A chapter that holds still draws nothing.
+    const wake = () => progress.current !== story.current && invalidate()
     window.addEventListener("scroll", wake, { passive: true })
     return () => window.removeEventListener("scroll", wake)
-  }, [progress, invalidate])
+  }, [progress, story, invalidate])
 
   useFrame((_, rawDelta) => {
     const now = story.current
@@ -315,13 +328,17 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
     } else if (now !== target) {
       const forward = target > now
       const phase = forward ? Math.floor(now) : Math.ceil(now) - 1
-      const pace = [SECONDS.scan, SECONDS.open, SECONDS.clean][phase]
+      const pace = [SECONDS.scan, SECONDS.open, SECONDS.gather, SECONDS.clean][phase]
       const step = Math.min(rawDelta, 1 / 30) / pace
       story.current = forward ? Math.min(target, now + step) : Math.max(target, now - step)
       dirty.current = true
       invalidate()
     }
     const s = story.current
+    if (!opened.current && s >= STORY.preview) {
+      opened.current = true
+      onOpen?.()
+    }
 
     if (dirty.current) {
       dirty.current = false
@@ -335,7 +352,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
       }
 
       const open = clamp01(s - 1)
-      const clean = clamp01(s - 2)
+      const gather = easeInOut(clamp01(s - 2))
+      const clean = clamp01(s - 3)
       // The slice hides in gray until the scan reaches it: finding it is what turns it blue.
       const found = clamp01((scanX - USED_LENGTH) / RECLAIM_LENGTH)
       pieces.current?.children.forEach((child, i) => {
@@ -349,9 +367,10 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
         const depth = Math.max(0.0001, 1 - gone)
         child.visible = gone < 1
         child.scale.x = depth
-        child.position.x = USED_LENGTH + 0.03 + (RECLAIM_LENGTH / 2) * depth + piece.slide * out * (1 - gone)
+        const slide = piece.slide + (GATHERED - piece.slide) * gather
+        child.position.x = USED_LENGTH + 0.03 + (RECLAIM_LENGTH / 2) * depth + slide * out * (1 - gone)
       })
-      if (niche.current) niche.current.visible = s > 2
+      if (niche.current) niche.current.visible = s > 3
       gl.shadowMap.needsUpdate = true
     }
 
@@ -399,11 +418,11 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
       <group ref={niche} visible={false}>
         <mesh position={[USED_LENGTH + 0.02, middle, middle]} rotation-y={Math.PI / 2}>
           <planeGeometry args={[side, side]} />
-          <meshBasicMaterial color={colors.wall} />
+          <meshBasicMaterial color={colors.back} />
         </mesh>
         <mesh position={[USED_LENGTH + RECLAIM_LENGTH / 2, 0, middle]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[RECLAIM_LENGTH, side]} />
-          <meshBasicMaterial color={colors.back} />
+          <meshBasicMaterial color={colors.floor} />
         </mesh>
         <lineSegments geometry={geometry.niche} position={[USED_LENGTH + RECLAIM_LENGTH / 2, middle, middle]}>
           <lineBasicMaterial color={colors.back} />
@@ -414,10 +433,10 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
         <lineBasicMaterial color={colors.outline} />
       </lineSegments>
 
-      <mesh ref={scanLine} position={[0, middle, middle]} visible={false}>
-        <boxGeometry args={[0.035, side + 0.5, side + 0.5]} />
-        <meshBasicMaterial color={colors.ink} transparent opacity={dark ? 0.75 : 0.5} />
-      </mesh>
+      {/* The scan is a line around the drive: nothing covers what it is reading. */}
+      <lineSegments ref={scanLine} geometry={geometry.scan} position={[0, middle, middle]} rotation-y={Math.PI / 2} visible={false}>
+        <lineBasicMaterial color={colors.ink} />
+      </lineSegments>
 
       {!dark && (
         <mesh position={[(USED_LENGTH + RECLAIM_LENGTH) / 2, -0.02, middle]} rotation-x={-Math.PI / 2}>
@@ -431,7 +450,9 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady }:
 
 export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps) {
   const aim = useMemo(() => new Object3D(), [])
-  const story = useRef<number>(STORY.closed)
+  // The page may already be scrolled into the story when the scene arrives.
+  const [start] = useState(() => scene.progress?.current ?? STORY.closed)
+  const story = useRef<number>(start)
   return (
     <Canvas
       flat

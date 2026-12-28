@@ -1,4 +1,4 @@
-import { useReducer, useState } from "react"
+import { useEffect, useReducer, useState } from "react"
 import { ActivityIcon, ChartPieIcon, ClockIcon, ListChecksIcon, RotateCcwIcon } from "lucide-react"
 import { sizeFormatter } from "@/components/hero/size"
 import { Button } from "@/components/ui/button"
@@ -27,12 +27,20 @@ interface DemoWindowProps {
 export function DemoWindow({ locale, copy, months, icon }: DemoWindowProps) {
   const [state, dispatch] = useReducer(demoReducer, INITIAL)
   const [round, setRound] = useState(0)
+
+  // Lives here, so the cleanup goes on while the visitor looks at another screen.
+  useEffect(() => {
+    if (state.stage !== "cleaning") return
+    const timer = setTimeout(() => dispatch({ type: "tick" }), 600)
+    return () => clearTimeout(timer)
+  }, [state.stage, state.done])
+
   const view = { state, dispatch, copy, size: sizeFormatter(locale, copy.upTo) }
 
   return (
     <div className="app-demo">
       <div className="app-window" role="group" aria-label={copy.window}>
-        <div className="app-side">
+        <div className="app-side" inert={state.view === "clean" && state.stage === "confirm"}>
           <p className="app-brand"><img src={icon} alt="" width="24" height="24" />Faxina</p>
           <nav aria-label={copy.screens}>
             {NAV.map(([id, Icon]) => (

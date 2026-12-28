@@ -128,6 +128,17 @@ test("parseGitHubReleasePayload rejects drafts, prereleases and untrusted hosts"
   )
 })
 
+test("a release that carries the ZIP of another version is refused", () => {
+  const files = (zip: string) => [{ name: zip, size: 1, browser_download_url: `https://github.com/Marcus-Boni/faxina/releases/tag/v0.1.0` }]
+  const release = (zip: string) =>
+    parseGitHubReleasePayload({ tag_name: "v0.12.0", draft: false, prerelease: false, assets: files(zip) }, "github-live")
+  assert.equal(release("faxina-v0.11.0-windows-x64.zip"), null)
+  assert.equal(
+    release("faxina-v0.12.0-windows-x64.zip")?.downloadUrl,
+    "https://github.com/Marcus-Boni/faxina/releases/download/v0.12.0/faxina-v0.12.0-windows-x64.zip",
+  )
+})
+
 test("fallback release snapshot is valid and formatBytes formats per locale", () => {
   const fallback = getFallbackRelease()
   assert.equal(fallback.tag, "v0.10.0")

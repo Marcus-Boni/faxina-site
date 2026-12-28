@@ -44,17 +44,28 @@ const ogImageUrl = ogImage ? absoluteUrl(withBase(ogImage), Astro.site) : undefi
     <script is:inline>
       ;(() => {
         const root = document.documentElement
-        try {
-          const saved = localStorage.getItem("faxina:theme")
-          if (saved === "light" || saved === "dark") root.classList.toggle("dark", saved === "dark")
-        } catch {}
-        document
-          .querySelector('meta[name="theme-color"]')
-          ?.setAttribute("content", root.classList.contains("dark") ? "#0a0a0a" : "#ffffff")
+        const applyTheme = () => {
+          try {
+            const saved = localStorage.getItem("faxina:theme")
+            if (saved === "light" || saved === "dark") root.classList.toggle("dark", saved === "dark")
+          } catch {}
+          document
+            .querySelector('meta[name="theme-color"]')
+            ?.setAttribute("content", root.classList.contains("dark") ? "#0a0a0a" : "#ffffff")
+        }
+        applyTheme()
+        // "Back" can bring this page from memory, as it was before the theme changed on another one.
+        addEventListener("pageshow", (event) => event.persisted && applyTheme())
         const reduced = matchMedia("(prefers-reduced-motion: reduce)")
         const syncMotion = () => (root.dataset.motion = reduced.matches ? "reduced" : "ok")
         syncMotion()
-        reduced.addEventListener("change", syncMotion)
+        reduced.addEventListener("change", () => {
+          // The story is shorter without motion: what is being read stays where it is.
+          const reading = document.elementFromPoint(innerWidth * 0.7, innerHeight * 0.6)?.closest("article, section")
+          const top = reading?.getBoundingClientRect().top
+          syncMotion()
+          if (reading) scrollBy({ top: reading.getBoundingClientRect().top - top, behavior: "instant" })
+        })
       })()
     </script>
     <title>{title}</title>

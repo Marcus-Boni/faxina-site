@@ -35,6 +35,7 @@ export function CommandLine({ command, copy, label }: CommandLineProps) {
         variant="ghost"
         size="lg"
         className="command-copy"
+        data-failed={state === "failed" || undefined}
         aria-label={`${copy.idle}: ${label}`}
         aria-describedby={id}
         onClick={() => {

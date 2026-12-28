@@ -1,5 +1,6 @@
 ---
 import { sizeFormatter } from "@/components/hero/size"
+import { InlineText } from "@/components/InlineText"
 import type { Locale } from "@/i18n/config"
 import { HERO_COPY } from "@/i18n/hero"
 import { SITE_COPY } from "@/i18n/site"
@@ -106,7 +107,7 @@ const largestMonth = Math.max(...history.months.map((month) => month.gb))
           <li>
             <span>{row.name}</span>
             <b>{row.size}</b>
-            <small>{row.detail}</small>
+            <small><InlineText text={row.detail} /></small>
           </li>
         ))
       }

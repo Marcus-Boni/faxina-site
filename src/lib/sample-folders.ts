@@ -29,10 +29,10 @@ export const LOCAL: SampleFolder = {
 export const APPDATA: SampleFolder = {
   name: "AppData",
   gb: 146,
-  items: [...LOCAL.items!, "biome"],
+  items: LOCAL.items,
   children: [
     LOCAL,
-    { name: "Roaming", gb: 38, items: ["biome"] },
+    { name: "Roaming", gb: 38 },
     { name: LOOSE, gb: 2.8 },
     { name: "LocalLow", gb: 1.2 },
   ],

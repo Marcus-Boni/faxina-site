@@ -12,16 +12,17 @@ interface Props {
 
 const { locale, themeLabel } = Astro.props
 const other = alternateLocale(locale)
-const link = cn(buttonVariants({ variant: "ghost", size: "lg" }))
+const link = cn(buttonVariants({ variant: "ghost", size: "lg" }), "max-sm:px-1.5")
 ---
 
 <header class="page-gutter relative z-10 flex h-16 items-center justify-between">
-  <a href={localePath(locale)} class="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+  <a href={localePath(locale)} class="flex shrink-0 items-center gap-2.5 text-lg font-semibold tracking-tight">
     <img src={withBase("brand/icon.svg")} alt="" width="32" height="32" />
     Faxina
   </a>
-  <nav class="flex items-center gap-1">
-    <a href={GITHUB_REPO_URL} class={link}>GitHub</a>
+  <nav class="flex items-center gap-0.5 sm:gap-1">
+    {/* No room for it beside the name on the smallest phones: the footer has it too. */}
+    <a href={GITHUB_REPO_URL} class={cn(link, "max-[24rem]:hidden")}>GitHub</a>
     <a
       href={localePath(other)}
       hreflang={LOCALE_META[other].hreflang}

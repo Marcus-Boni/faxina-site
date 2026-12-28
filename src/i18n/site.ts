@@ -1,7 +1,7 @@
 import type { ItemId } from "@/components/hero/disk-model"
 import type { Locale } from "@/i18n/config"
 
-/** A chapter of the cleanup story. `lines` quotes the app (crates/app/src/ui, v0.10.0) on its sample data. */
+/** Between backticks: code, set in monospace by `InlineText`. A chapter of the cleanup story. `lines` quotes the app (crates/app/src/ui, v0.10.0) on its sample data. */
 interface Chapter {
   title: string
   text: string
@@ -14,6 +14,7 @@ interface CatalogRow {
 }
 
 export interface SiteCopy {
+  skip: { content: string; demo: string }
   story: {
     title: string
     chapters: readonly [Chapter, Chapter, Chapter, Chapter, Chapter]
@@ -21,6 +22,8 @@ export interface SiteCopy {
     /** What each sample item runs or removes, in the order of the app's preview. */
     steps: readonly { id: ItemId; run: string }[]
     confirm: { question: string; body: string }
+    /** Two of the five steps are over. */
+    clean: { title: string; body: string }
     report: { title: string; body: string }
   }
   demo: { title: string; lead: string; shotAlt: string; shotCaption: string }
@@ -58,6 +61,7 @@ export interface SiteCopy {
 
 export const SITE_COPY: Record<Locale, SiteCopy> = {
   en: {
+    skip: { content: "Skip to content", demo: "Skip the interactive window" },
     story: {
       title: "How a cleanup runs",
       chapters: [
@@ -84,19 +88,23 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       ],
       analyzed: "5 items · up to 20.9 GB",
       steps: [
+        { id: "gradle", run: "C:\\Users\\ana\\.gradle\\caches" },
         { id: "temp", run: "C:\\Users\\ana\\AppData\\Local\\Temp" },
+        { id: "npm", run: "npm cache clean --force" },
         { id: "uv", run: "uv cache prune" },
         { id: "pnpm", run: "pnpm store prune" },
-        { id: "npm", run: "npm cache clean --force" },
-        { id: "biome", run: "C:\\Users\\ana\\AppData\\Roaming\\Code\\User\\workspaceStorage" },
       ],
       confirm: {
         question: "Delete up to 20.9 GB?",
         body: "Files do not go to the Recycle Bin and this cannot be undone.",
       },
+      clean: {
+        title: "10.7 GB freed so far",
+        body: "Cleaned: Gradle cache, Temporary files. Queued: npm, uv, pnpm.",
+      },
       report: {
         title: "20.9 GB back",
-        body: "Drive C: had 27.5 GB free and now has 48.4 GB.",
+        body: "Drive C: had 27.5\u00a0GB free and now has 48.4\u00a0GB.",
       },
     },
     demo: {
@@ -110,22 +118,22 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       lead: "Every item shows how much it hurts to delete. These are examples from each group.",
       groupHeader: "Group",
       levels: [
-        { name: "Safe", rule: "Rebuilds itself. The only level that can come selected." },
+        { name: "Safe", rule: "Rebuilds itself or is no longer needed. The only level that can come selected." },
         { name: "Takes work to redo", rule: "Comes back with a download, an install or a build." },
         { name: "Loses data", rule: "Does not come back. “Select all” and space goals leave it out." },
         { name: "Only shown", rule: "Faxina explains what you can do and never deletes it." },
       ],
       none: "Nothing at this level",
       rows: [
-        { group: "Windows", items: ["Temporary files, graphics card cache, crash dumps", "", "Recycle Bin, songs stored by Spotify", "Windows hibernation"] },
-        { group: "Package managers", items: ["Caches of npm, Yarn, Bun, pip, uv, Go and Gradle, unused pnpm packages", "NuGet packages, Cypress versions, old Playwright browsers", "Maven local repository", "Node versions from nvm, Rust versions from rustup"] },
-        { group: "Idle projects", items: ["Build cache (.next, .turbo)", "node_modules, Rust target, Python environments", "Folders found by your own rules", ""] },
-        { group: "Code editors", items: ["Cache and extension installers of VS Code, Cursor and Windsurf", "", "Data of projects that no longer exist", ""] },
+        { group: "Windows", items: ["Temporary files, graphics card cache, crash dumps", "", "Recycle Bin, songs stored by Spotify, projects forgotten in the temporary folder", "Windows hibernation"] },
+        { group: "Package managers", items: ["Caches of npm, Yarn, Bun, pip, Go and Gradle, uv leftovers, unused pnpm packages", "The entire uv cache, NuGet packages, Cypress versions, old Playwright browsers", "Maven local repository", "Node versions from nvm, Rust versions from rustup"] },
+        { group: "Idle projects", items: ["Build cache (`.next`, `.turbo`)", "`node_modules`, Rust `target`, Python environments", "Folders found by your own rules", ""] },
+        { group: "Code editors", items: ["Cache and extension installers of VS Code, Cursor and Windsurf", "Repeated Biome copies", "Data of projects that no longer exist", ""] },
         { group: "Browsers and apps", items: ["Cache of Chrome, Edge, Brave, Discord and Teams", "Content stored for offline use", "", ""] },
         { group: "Docker", items: ["", "", "Stopped containers and build leftovers", "Docker virtual disk"] },
         { group: "AI tools", items: ["", "Hugging Face models", "Old Claude Code chats, browsers used by agents", "Ollama models"] },
         { group: "Android", items: ["", "", "", "Emulators, images and compilers"] },
-        { group: "Worth a look", items: ["", "", "", "Any program's folder over 100 MB with no change in 90 days"] },
+        { group: "Worth a look", items: ["", "", "", "A program's folder in AppData over 100 MB with no change in 90 days"] },
       ],
     },
     explore: {
@@ -140,8 +148,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     history: {
       title: "See what fills up again",
-      text: "History keeps, only on your computer, how much each cleanup freed and what came back after it.",
-      freed: "26.4 GB freed since Oct 2026",
+      text: "History keeps, only on your computer, how much each cleanup freed and what filled up again after it.",
+      freed: "26.3 GB freed since Oct 2026",
       months: [
         { label: "Dec 2026", gb: 6.9 },
         { label: "Nov 2026", gb: 11.1 },
@@ -164,8 +172,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       memory: "What uses the most memory",
       memoryFree: "5.0 GB free of 16.0 GB",
       rows: [
-        { name: "WSL, Linux inside Windows", detail: "To give it back, run wsl --shutdown in Terminal.", size: "4.2 GB" },
-        { name: "Editor Exemplo", detail: "47 processes, with node, git, terminal", size: "2.1 GB" },
+        { name: "WSL, Linux inside Windows", detail: "To give it back, run `wsl --shutdown` in Terminal. Save your work first: that closes everything running in Linux, including Docker Desktop.", size: "4.2 GB" },
+        { name: "Example Editor", detail: "47 processes, with node, git, terminal", size: "2.1 GB" },
         { name: "Windows", detail: "The system itself. It grows and shrinks on its own.", size: "1.4 GB" },
       ],
       readOnly: "Checkup only reads. None of your programs are closed.",
@@ -177,7 +185,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
         { term: "Delete system folders", text: "Windows, Program Files, Docker and Android virtual disks, and the pnpm store are never deleted directly." },
         { term: "Touch what you protect", text: "Folders you protect in Settings are never touched. The list is checked again at the moment of deletion. It does not cover the Recycle Bin or Docker." },
         { term: "Select what loses data", text: "Old chats, the Recycle Bin and other items that lose data never come selected." },
-        { term: "Delete your code", text: "In idle projects, Faxina offers only generated folders, such as node_modules and target. If git tracks the folder, it stays out." },
+        { term: "Delete your code", text: "In idle projects, Faxina offers only generated folders, such as `node_modules` and `target`. If git tracks the folder, it stays out. Projects forgotten in the temporary folder are a separate item: it is marked “Loses data” and never comes selected." },
         { term: "Send your data", text: "No telemetry, and no scan data is sent. When the window opens, Faxina asks GitHub once if there is a newer version, and you can turn that off. Cleanup works offline." },
         { term: "Run in the background", text: "It does not stay in the tray and does not install a service. When you close the window, it is gone." },
       ],
@@ -194,7 +202,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     download: {
       title: "Download Faxina",
-      lead: "Extract the ZIP and open faxina.exe. There is no installer.",
+      lead: "Extract the ZIP and open `faxina.exe`. There is no installer.",
       button: "Download {tag} for Windows",
       version: "Version",
       file: "File",
@@ -205,7 +213,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       notesLink: "What changed in {tag}",
       unsignedTitle: "Windows may show a warning",
       unsigned: "The program is not code-signed, so SmartScreen may warn you the first time. With the GitHub CLI, you can check that the file came from this repository:",
-      remove: "To remove Faxina, delete the extracted folder and %APPDATA%\\dev.faxina.app, where the settings, the cleanup records and the history are.",
+      remove: "To remove Faxina, delete the extracted folder and `%APPDATA%\\dev.faxina.app`, where the settings, the cleanup records and the history are. The graphics cache in `%LOCALAPPDATA%\\rune\\pipeline-cache` is small and shared with other apps made with Rune.",
     },
     copy: { idle: "Copy", done: "Copied", failed: "Select and copy" },
     footer: {
@@ -217,6 +225,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
   },
   "pt-br": {
+    skip: { content: "Pular para o conteúdo", demo: "Pular a janela interativa" },
     story: {
       title: "Como uma limpeza acontece",
       chapters: [
@@ -243,19 +252,23 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       ],
       analyzed: "5 itens · até 20,9 GB",
       steps: [
+        { id: "gradle", run: "C:\\Users\\ana\\.gradle\\caches" },
         { id: "temp", run: "C:\\Users\\ana\\AppData\\Local\\Temp" },
+        { id: "npm", run: "npm cache clean --force" },
         { id: "uv", run: "uv cache prune" },
         { id: "pnpm", run: "pnpm store prune" },
-        { id: "npm", run: "npm cache clean --force" },
-        { id: "biome", run: "C:\\Users\\ana\\AppData\\Roaming\\Code\\User\\workspaceStorage" },
       ],
       confirm: {
         question: "Apagar até 20,9 GB?",
         body: "Os arquivos não vão para a Lixeira e não dá para desfazer.",
       },
+      clean: {
+        title: "10,7 GB liberados até agora",
+        body: "Limpo: Cache do Gradle, Arquivos temporários. Na fila: npm, uv, pnpm.",
+      },
       report: {
         title: "20,9 GB de volta",
-        body: "O disco C: tinha 27,5 GB livres e agora tem 48,4 GB.",
+        body: "O disco C: tinha 27,5\u00a0GB livres e agora tem 48,4\u00a0GB.",
       },
     },
     demo: {
@@ -269,22 +282,22 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       lead: "Cada item mostra quanto dói apagar. Estes são exemplos de cada grupo.",
       groupHeader: "Grupo",
       levels: [
-        { name: "Seguro", rule: "Se refaz sozinho. É o único nível que pode vir marcado." },
+        { name: "Seguro", rule: "Se refaz sozinho ou não faz falta. É o único nível que pode vir marcado." },
         { name: "Dá trabalho refazer", rule: "Volta baixando, instalando ou compilando de novo." },
         { name: "Perde dados", rule: "Não volta. “Marcar tudo” e as metas de espaço não incluem." },
         { name: "Só mostrado", rule: "O Faxina explica o que você pode fazer e nunca apaga." },
       ],
       none: "Nada neste nível",
       rows: [
-        { group: "Windows", items: ["Arquivos temporários, cache da placa de vídeo, registros de programas que travaram", "", "Lixeira, músicas guardadas pelo Spotify", "Hibernação do Windows"] },
-        { group: "Gerenciadores de pacotes", items: ["Caches do npm, Yarn, Bun, pip, uv, Go e Gradle, pacotes sem uso do pnpm", "Pacotes do NuGet, versões do Cypress, navegadores antigos do Playwright", "Repositório local do Maven", "Versões do Node do nvm, versões do Rust do rustup"] },
-        { group: "Projetos parados", items: ["Cache de compilação (.next, .turbo)", "node_modules, target do Rust, ambientes Python", "Pastas achadas por regras suas", ""] },
-        { group: "Editores de código", items: ["Cache e instaladores de extensões do VS Code, Cursor e Windsurf", "", "Dados de projetos que não existem mais", ""] },
+        { group: "Windows", items: ["Arquivos temporários, cache da placa de vídeo, registros de programas que travaram", "", "Lixeira, músicas guardadas pelo Spotify, projetos esquecidos na pasta temporária", "Hibernação do Windows"] },
+        { group: "Gerenciadores de pacotes", items: ["Caches do npm, Yarn, Bun, pip, Go e Gradle, sobras do uv, pacotes sem uso do pnpm", "O cache inteiro do uv, pacotes do NuGet, versões do Cypress, navegadores antigos do Playwright", "Repositório local do Maven", "Versões do Node do nvm, versões do Rust do rustup"] },
+        { group: "Projetos parados", items: ["Cache de compilação (`.next`, `.turbo`)", "`node_modules`, `target` do Rust, ambientes Python", "Pastas achadas por regras suas", ""] },
+        { group: "Editores de código", items: ["Cache e instaladores de extensões do VS Code, Cursor e Windsurf", "Cópias repetidas do Biome", "Dados de projetos que não existem mais", ""] },
         { group: "Navegadores e apps", items: ["Cache do Chrome, Edge, Brave, Discord e Teams", "Conteúdo guardado para uso sem internet", "", ""] },
         { group: "Docker", items: ["", "", "Contêineres parados e sobras de compilação", "Disco virtual do Docker"] },
         { group: "Inteligência artificial", items: ["", "Modelos do Hugging Face", "Conversas antigas do Claude Code, navegadores usados por agentes", "Modelos do Ollama"] },
         { group: "Android", items: ["", "", "", "Emuladores, imagens e compiladores"] },
-        { group: "Vale a pena olhar", items: ["", "", "", "Pasta de qualquer programa com mais de 100 MB e sem mudanças há 90 dias"] },
+        { group: "Vale a pena olhar", items: ["", "", "", "Pasta de programa no AppData com mais de 100 MB e sem mudanças há 90 dias"] },
       ],
     },
     explore: {
@@ -300,7 +313,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     history: {
       title: "Veja o que volta a encher",
       text: "O Histórico guarda, só no seu computador, quanto cada limpeza devolveu e o que cresceu depois dela.",
-      freed: "26,4 GB devolvidos desde out 2026",
+      freed: "26,3 GB devolvidos desde out 2026",
       months: [
         { label: "dez 2026", gb: 6.9 },
         { label: "nov 2026", gb: 11.1 },
@@ -323,7 +336,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       memory: "Quem mais usa a memória",
       memoryFree: "5,0 GB livres de 16,0 GB",
       rows: [
-        { name: "WSL, o Linux dentro do Windows", detail: "Para devolver, rode wsl --shutdown no Terminal.", size: "4,2 GB" },
+        { name: "WSL, o Linux dentro do Windows", detail: "Para devolver, rode `wsl --shutdown` no Terminal. Salve seu trabalho antes: isso fecha tudo o que roda no Linux, também o Docker Desktop.", size: "4,2 GB" },
         { name: "Editor Exemplo", detail: "47 processos, com node, git, terminal", size: "2,1 GB" },
         { name: "Windows", detail: "O próprio sistema. Cresce e encolhe sozinho.", size: "1,4 GB" },
       ],
@@ -333,10 +346,10 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       title: "O que ele não faz",
       lead: "Um limpador apaga arquivos de vez. Estes limites fazem parte do aplicativo.",
       rows: [
-        { term: "Apagar pastas do sistema", text: "Windows, Arquivos de Programas, discos virtuais do Docker e do Android e a loja do pnpm nunca são apagados direto." },
+        { term: "Apagar pastas do sistema", text: "Windows, Arquivos de Programas, discos virtuais do Docker e do Android e o store do pnpm nunca são apagados direto." },
         { term: "Tocar no que você protege", text: "As pastas que você protege em Ajustes nunca são tocadas. A lista é conferida de novo no instante de apagar. Não vale para a Lixeira e o Docker." },
         { term: "Marcar o que perde dados", text: "Conversas antigas, Lixeira e outros itens que perdem dados nunca vêm marcados." },
-        { term: "Apagar seu código", text: "Em projetos parados, o Faxina só oferece pastas geradas, como node_modules e target. Se o git acompanha a pasta, ela fica de fora." },
+        { term: "Apagar seu código", text: "Em projetos parados, o Faxina só oferece pastas geradas, como `node_modules` e `target`. Se o git acompanha a pasta, ela fica de fora. Projetos esquecidos na pasta temporária são um item à parte: ele aparece como “Perde dados” e nunca vem marcado." },
         { term: "Enviar seus dados", text: "Não há telemetria nem envio de dados da análise. Ao abrir a janela, o Faxina pergunta uma vez ao GitHub se há versão mais nova, e você pode desligar isso. A limpeza funciona sem internet." },
         { term: "Rodar em segundo plano", text: "Ele não fica na bandeja nem instala serviço. Fechou a janela, acabou." },
       ],
@@ -353,7 +366,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     },
     download: {
       title: "Baixe o Faxina",
-      lead: "Extraia o ZIP e abra o faxina.exe. Não há instalador.",
+      lead: "Extraia o ZIP e abra o `faxina.exe`. Não há instalador.",
       button: "Baixar {tag} para Windows",
       version: "Versão",
       file: "Arquivo",
@@ -364,7 +377,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       notesLink: "O que mudou na {tag}",
       unsignedTitle: "O Windows pode mostrar um aviso",
       unsigned: "O programa não tem assinatura digital, então o SmartScreen pode avisar na primeira vez. Com o GitHub CLI, dá para conferir que o arquivo veio deste repositório:",
-      remove: "Para remover o Faxina, apague a pasta extraída e a %APPDATA%\\dev.faxina.app, onde ficam os ajustes, os registros das limpezas e o histórico.",
+      remove: "Para remover o Faxina, apague a pasta extraída e a `%APPDATA%\\dev.faxina.app`, onde ficam os ajustes, os registros das limpezas e o histórico. O cache gráfico em `%LOCALAPPDATA%\\rune\\pipeline-cache` é pequeno e dividido com outros aplicativos feitos com o Rune.",
     },
     copy: { idle: "Copiar", done: "Copiado", failed: "Selecione e copie" },
     footer: {

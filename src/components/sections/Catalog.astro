@@ -1,4 +1,5 @@
 ---
+import { InlineText } from "@/components/InlineText"
 import type { Locale } from "@/i18n/config"
 import { SITE_COPY } from "@/i18n/site"
 
@@ -9,7 +10,7 @@ interface Props {
 const copy = SITE_COPY[Astro.props.locale].catalog
 ---
 
-<section class="catalog page-gutter" aria-labelledby="catalog-title">
+<section id="catalog" tabindex="-1" class="catalog page-gutter" aria-labelledby="catalog-title">
   <h2 id="catalog-title">{copy.title}</h2>
   <p class="section-lead">{copy.lead}</p>
   <table>
@@ -33,7 +34,7 @@ const copy = SITE_COPY[Astro.props.locale].catalog
             <th scope="row">{row.group}</th>
             {row.items.map((item, i) => (
               <td data-level={copy.levels[i].name} data-empty={item ? undefined : ""}>
-                {item || <span class="sr-only">{copy.none}</span>}
+                {item ? <span><InlineText text={item} /></span> : <span class="sr-only">{copy.none}</span>}
               </td>
             ))}
           </tr>

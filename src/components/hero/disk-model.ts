@@ -1,6 +1,7 @@
 /**
  * The app's disk bar as a volume, to scale: in use | to free | free, in that order, along `x`.
- * Same sample data as the app's screenshots (crates/app/src/scenes.rs, v0.10.0): not a real drive.
+ * Same totals as the app's screenshots (crates/app/src/scenes.rs, v0.10.0): not a real drive. The largest item differs:
+ * the app's scene preselects the Biome copies, which the real app rates "takes work to redo". Gradle's cache is safe.
  */
 export const SAMPLE = { totalGb: 475, usedGb: 426.6, reclaimGb: 20.9, freeGb: 27.5 } as const
 
@@ -11,7 +12,7 @@ const unitsAlong = (gb: number) => gb / (DRIVE.side * DRIVE.side)
 export const USED_LENGTH = unitsAlong(SAMPLE.usedGb)
 export const RECLAIM_LENGTH = unitsAlong(SAMPLE.reclaimGb)
 
-export type ItemId = "biome" | "temp" | "uv" | "pnpm" | "npm"
+export type ItemId = "gradle" | "temp" | "uv" | "pnpm" | "npm"
 
 export interface CachePiece {
   id: ItemId
@@ -33,7 +34,7 @@ type Entry = Pick<CachePiece, "id" | "gb" | "upTo" | "slide" | "label">
 /** Two columns, top to bottom. The second one is the app's "Package managers" group. */
 const LAYOUT: readonly (readonly Entry[])[] = [
   [
-    { id: "biome", gb: 8.4, upTo: false, slide: 0.4, label: "top" },
+    { id: "gradle", gb: 8.4, upTo: false, slide: 0.4, label: "top" },
     { id: "temp", gb: 2.3, upTo: false, slide: 0.75, label: "bottom" },
   ],
   [

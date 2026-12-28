@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject } from "react"
 import { ChevronDownIcon, CircleCheckIcon, InfoIcon, LoaderCircleIcon, MinusIcon, SearchIcon, TriangleAlertIcon } from "lucide-react"
 import type { sizeFormatter } from "@/components/hero/size"
+import { PathText } from "@/components/InlineText"
 import { Button } from "@/components/ui/button"
 import { fill, type DemoCopy } from "@/i18n/demo"
 import {
@@ -32,14 +33,7 @@ export interface ViewProps {
 
 /** Every stage of a cleanup, in the page frame of the app: title, drive bar, list, footer. */
 export function CleanView(props: ViewProps) {
-  const { state, dispatch } = props
-
-  useEffect(() => {
-    if (state.stage !== "cleaning") return
-    const timer = setTimeout(() => dispatch({ type: "tick" }), 600)
-    return () => clearTimeout(timer)
-  }, [state.stage, state.done, dispatch])
-
+  const { state } = props
   if (state.stage === "list") return <List {...props} />
   if (state.stage === "cleaning" || state.stage === "report") return <Cleaning {...props} />
   return <Preview {...props} />
@@ -143,7 +137,7 @@ function List(props: ViewProps) {
       </div>
 
       <div className="app-scroll" tabIndex={0} role="region" aria-label={copy.nav.clean}>
-        {items.length === 0 && <p className="app-empty">{copy.noMatch}</p>}
+        <div role="status">{items.length === 0 && <p className="app-empty">{copy.noMatch}</p>}</div>
         {GROUPS.map((group) => {
           const rows = items.filter((item) => item.group === group)
           if (rows.length === 0) return null
@@ -154,23 +148,26 @@ function List(props: ViewProps) {
           return (
             <section key={group} className="app-group">
               <header>
-                {bulk.length > 0 ? (
-                  <Check
-                    label={`${copy.selectAll}: ${copy.groups[group]}`}
-                    checked={on === bulk.length}
-                    partial={some && on < bulk.length}
-                    onChange={() => dispatch({ type: "group", group })}
-                  />
-                ) : (
-                  <span className="app-check" />
-                )}
-                <h4>{copy.groups[group]}</h4>
+                <h4>
+                  <label>
+                    {bulk.length > 0 ? (
+                      <Check
+                        label={`${copy.selectAll}: ${copy.groups[group]}`}
+                        checked={on === bulk.length}
+                        partial={some && on < bulk.length}
+                        onChange={() => dispatch({ type: "bulk", ids: bulk.map((item) => item.id) })}
+                      />
+                    ) : (
+                      <span className="app-check" />
+                    )}
+                    {copy.groups[group]}
+                  </label>
+                </h4>
                 {total > 0 && <span>{size(total)}</span>}
               </header>
               <ul>
                 {rows.map((item) => {
                   const [name, text] = copy.items[item.id]
-                  const more = item.run ?? copy.guides[item.id]
                   const facts = [
                     item.closeFirst && fill(copy.closeFirst, { program: item.closeFirst }),
                     item.idleDays && `${fill(copy.idle, { days: item.idleDays })} ·`,
@@ -214,7 +211,7 @@ function List(props: ViewProps) {
                         <ChevronDownIcon aria-hidden="true" />
                       </button>
                       <div className="app-details" inert={open !== item.id}>
-                        <div>{item.run ? <code>{more}</code> : <p>{more}</p>}</div>
+                        <div>{item.run ? <code><PathText text={item.run} /></code> : <p>{copy.guides[item.id]}</p>}</div>
                       </div>
                     </li>
                   )
@@ -286,7 +283,7 @@ function Preview(props: ViewProps) {
               {item.closeFirst && (
                 <p className="app-callout"><TriangleAlertIcon aria-hidden="true" />{fill(copy.waits, { program: item.closeFirst })}</p>
               )}
-              <code>{item.run}</code>
+              {item.run && <code><PathText text={item.run} /></code>}
             </li>
           ))}
         </ol>
@@ -319,9 +316,11 @@ function Confirm({ dispatch, copy, opener, gain, losses }: ConfirmProps) {
   }, [opener])
 
   return (
-    <div className="app-scrim" onClick={(event) => event.target === event.currentTarget && close()}>
+    // The second click of a double click on "Delete" lands here: it is not an answer.
+    <div className="app-scrim" onClick={(event) => event.target === event.currentTarget && event.detail < 2 && close()}>
       <div
         role="alertdialog"
+        tabIndex={-1} // keeps the focus, and Escape, inside after a click on the text
         aria-labelledby="demo-confirm"
         aria-describedby="demo-confirm-text"
         className="app-dialog"
@@ -354,6 +353,7 @@ function Cleaning(props: ViewProps) {
   const report = state.stage === "report"
   const freed = freedBy(state)
   const { now } = driveOf(state)
+  const result = fill(copy.reportLead, { before: size(now - freed), after: size(now) })
   const title =
     report ? (state.stopped ? copy.stoppedTitle : fill(copy.reportTitle, { size: size(freed) }))
     : state.stopped ? copy.stopping
@@ -361,13 +361,11 @@ function Cleaning(props: ViewProps) {
 
   return (
     <>
-      <div className="app-head" role="status">
+      <div className="app-head">
         <Title>{title}</Title>
-        <p>
-          {report
-            ? fill(copy.reportLead, { before: size(now - freed), after: size(now) })
-            : fill(copy.freedSoFar, { size: size(freed) })}
-        </p>
+        <p>{report ? result : fill(copy.freedSoFar, { size: size(freed) })}</p>
+        {/* Read aloud at the start and at the end, not at every step. */}
+        <p role="status" className="sr-only">{report ? `${title}. ${result}` : title}</p>
         <DriveBar {...props} />
       </div>
       <ol className="app-scroll app-steps" tabIndex={0} aria-label={title}>
@@ -392,7 +390,7 @@ function Cleaning(props: ViewProps) {
               {kept && (
                 <div className="app-kept">
                   <p>{copy.kept}</p>
-                  <code>{`${item.run}\\bun-1234\\chroma.exe`}</code>
+                  <code><PathText text={`${item.run}\\bun-1234\\chroma.exe`} /></code>
                   <p>{copy.usedBy} bun.exe (8124) ← claude.exe (4410)</p>
                 </div>
               )}
@@ -405,7 +403,7 @@ function Cleaning(props: ViewProps) {
         {report ? (
           <Button size="lg" onClick={() => dispatch({ type: "stage", stage: "list" })}>{copy.toList}</Button>
         ) : (
-          <Button variant="outline" size="lg" disabled={state.stopped} onClick={() => dispatch({ type: "stop" })}>{copy.stop}</Button>
+          <Button variant="outline" size="lg" aria-disabled={state.stopped} onClick={() => dispatch({ type: "stop" })}>{copy.stop}</Button>
         )}
       </footer>
     </>

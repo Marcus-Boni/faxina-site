@@ -41,7 +41,7 @@ await Promise.all(
     const stops = await page.evaluate((only) => {
       const found = []
       if (only !== "sections")
-        for (const c of document.querySelectorAll("[data-chapter]")) found.push([`story-${c.dataset.chapter}`, 0.3])
+        for (const c of document.querySelectorAll("[data-chapter]")) found.push([`story-${c.dataset.chapter}`, innerWidth < 1024 ? 0.4 : 0.3])
       if (only !== "chapters")
         for (const s of document.querySelectorAll("main > section:not(.story), main > .insights, body > footer"))
           found.push([s.className.split(" ")[0], 0])

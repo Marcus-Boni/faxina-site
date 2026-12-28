@@ -30,8 +30,8 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
     const chapters = [...(box.current?.closest("section")?.querySelectorAll("[data-chapter]") ?? [])]
     const read = () => {
       const height = window.innerHeight
-      // On narrow screens the drive holds the top of the screen, so chapters are read lower down.
-      const [from, to] = matchMedia("(width >= 64rem)").matches ? [0.85, 0.35] : [1, 0.6]
+      // On narrow screens the drive holds the top third, and a chapter moves it once its title is up.
+      const [from, to] = matchMedia("(width >= 64rem)").matches ? [0.85, 0.35] : [0.8, 0.45]
       progress.current = storyAt(chapters.map((c) => c.getBoundingClientRect().top / height), from, to)
       setShot(shotAt(progress.current))
     }
@@ -43,6 +43,13 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
       window.removeEventListener("resize", read)
     }
   }, [])
+
+  // Without the scene the pictures take over: fetch them all now, so none is missing when its chapter comes.
+  useEffect(() => {
+    if (phase !== "off") return
+    const theme = dark ? "dark" : "light"
+    for (const image of box.current!.querySelectorAll<HTMLImageElement>(`img[data-theme="${theme}"]`)) image.loading = "eager"
+  }, [phase, dark])
 
   const size = sizeFormatter(locale, copy.upTo)
   const cleaned = shot === "cleaned"

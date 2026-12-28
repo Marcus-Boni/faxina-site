@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { ActivityIcon, ChevronRightIcon, CircleCheckIcon, FileIcon, FolderIcon } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { fill } from "@/i18n/demo"
@@ -17,6 +17,15 @@ export function ExploreView({ state, dispatch, copy, size }: ViewProps) {
   const [tab, setTab] = useState<keyof typeof text.tabs>("folders")
   const [inside, setInside] = useState(false)
   const folder = inside ? LOCAL : APPDATA
+  const place = useRef<HTMLElement>(null)
+  const shown = useRef(inside)
+
+  // The button that opened the folder is gone, so the focus moves to its name.
+  useEffect(() => {
+    if (shown.current === inside) return
+    shown.current = inside
+    place.current?.focus({ preventScroll: true })
+  }, [inside])
 
   /** What is left of a folder after the demo's own cleanups, and how much of that Clean up offers. */
   const measure = ({ gb, items = [] }: SampleFolder) => {
@@ -43,8 +52,8 @@ export function ExploreView({ state, dispatch, copy, size }: ViewProps) {
           </div>
           {tab !== "files" && (
             <nav className="app-crumbs" aria-label="C:\Users\ana\AppData">
-              {inside ? <button type="button" onClick={() => setInside(false)}>AppData</button> : <b aria-current="location">AppData</b>}
-              {inside && <><span aria-hidden="true">/</span><b aria-current="location">Local</b></>}
+              {inside ? <button type="button" onClick={() => setInside(false)}>AppData</button> : <b ref={place} tabIndex={-1} aria-current="location">AppData</b>}
+              {inside && <><span aria-hidden="true">/</span><b ref={place} tabIndex={-1} aria-current="location">Local</b></>}
               <b>{size(whole.gb)}</b>
             </nav>
           )}

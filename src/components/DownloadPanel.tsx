@@ -1,5 +1,7 @@
 import { DownloadIcon } from "lucide-react"
+import { cn } from "cn"
 import { CommandLine } from "@/components/CommandLine"
+import { InlineText } from "@/components/InlineText"
 import { buttonVariants } from "@/components/ui/button"
 import type { Locale } from "@/i18n/config"
 import type { SiteCopy } from "@/i18n/site"
@@ -22,12 +24,12 @@ export function DownloadPanel({ initialRelease, locale, copy, copyLabels }: Down
   return (
     <div className="download-panel">
       <div className="download-action">
-        <a href={release.downloadUrl} className={buttonVariants({ size: "xl" })}>
+        <a href={release.downloadUrl} className={cn(buttonVariants({ size: "xl" }), "max-sm:w-full")}>
           <DownloadIcon aria-hidden="true" />
           <span className="proportional-nums">{copy.button.replace("{tag}", release.tag)}</span>
         </a>
-        <p>{copy.lead}</p>
-        <p>{copy.remove}</p>
+        <p><InlineText text={copy.lead} /></p>
+        <p><InlineText text={copy.remove} /></p>
       </div>
       <dl className="download-facts">
         <div>

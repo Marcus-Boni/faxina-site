@@ -9,6 +9,7 @@ import {
   driveOf,
   freedBy,
   goalStatus,
+  inBulk,
   isQuick,
   type DemoAction,
   type DemoState,
@@ -28,9 +29,9 @@ test("the window opens on the app's own numbers", () => {
 })
 
 test("a goal stops at the target, starts by what is safe and never takes what loses data", () => {
-  assert.deepEqual(run(EMPTY, { type: "goal", target: 10 }).picked, ["biome", "temp"])
+  assert.deepEqual(run(EMPTY, { type: "goal", target: 10 }).picked, ["gradle", "temp"])
   const far = run(EMPTY, { type: "goal", target: 30 })
-  assert.deepEqual(far.picked, ["biome", "temp", "npm", "modules", "target"])
+  assert.deepEqual(far.picked, ["gradle", "temp", "npm", "modules", "target"])
   assert.deepEqual(goalStatus(far), { target: 30, missing: 13.5, closing: 5.5 })
 })
 
@@ -43,9 +44,13 @@ test("a goal gives back what it took, and respects a refusal", () => {
 })
 
 test("select all leaves out what loses data, and can be taken back", () => {
-  const all = run(EMPTY, { type: "group", group: "windows" })
-  assert.deepEqual(all.picked, ["temp"])
-  assert.deepEqual(run(all, { type: "group", group: "windows" }).picked, [])
+  const bulk = ITEMS.filter(inBulk).map((item) => item.id)
+  assert.ok(!bulk.some((id) => ["bin", "claude", "avd", "old"].includes(id)))
+  const all = run(EMPTY, { type: "bulk", ids: bulk })
+  assert.deepEqual([...all.picked].sort(), [...bulk].sort())
+  assert.deepEqual(run(all, { type: "bulk", ids: bulk }).picked, [])
+  // With a search on, only the rows on screen change.
+  assert.equal(run(INITIAL, { type: "bulk", ids: ["uv"] }).picked.length, 4)
 })
 
 test("what the report says came back is what left the drive", () => {
@@ -65,7 +70,7 @@ test("a step that waits for a program frees nothing and stays selected", () => {
 test("stopping keeps what did not run", () => {
   const stopped = run(INITIAL, { type: "start" }, { type: "tick" }, { type: "stop" }, { type: "tick" })
   assert.equal(stopped.stage, "report")
-  assert.equal(freedBy(stopped), 2.3)
+  assert.equal(freedBy(stopped), 8.4)
   assert.equal(stopped.picked.length, 4)
 })
 

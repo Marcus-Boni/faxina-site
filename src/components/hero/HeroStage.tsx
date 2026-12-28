@@ -25,13 +25,18 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
   const [stage, setStage] = useState<Stage>("preview")
   const stageRef = useRef<HTMLDivElement>(null)
   const labelRefs = useRef<(HTMLElement | null)[]>([])
+  const [opened, setOpened] = useState(false)
   const { phase, live, visible, onReady, onLost } = useScene(stageRef)
   // The static picture shows the preview, so the numbers beside it must match.
   const cleaned = live && stage === "cleaned"
 
   // A scene that comes back must not clean without a new press.
   useEffect(() => {
-    if (live) return () => setStage("preview")
+    if (live)
+      return () => {
+        setStage("preview")
+        setOpened(false)
+      }
   }, [live])
 
   const size = sizeFormatter(locale, copy.upTo)
@@ -58,6 +63,7 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
                   visible={visible}
                   onReady={onReady}
                   onLost={onLost}
+                  onOpen={() => setOpened(true)}
                 />
               </div>
             </Suspense>
@@ -71,10 +77,14 @@ export function HeroStage({ locale, copy, children }: HeroStageProps) {
           <p className="hero-disk-title">
             {copy.freeOnDrive.replace("{size}", size(cleaned ? SAMPLE.freeGb + SAMPLE.reclaimGb : SAMPLE.freeGb))}
           </p>
-          <div className="hero-control" data-live={live && phase === "ready"}>
+          <div className="hero-control" data-live={live && opened}>
             <p role="status">{cleaned ? copy.statusCleaned.replace("{size}", size(SAMPLE.reclaimGb)) : copy.statusPreview}</p>
             <Button variant="outline" size="lg" onClick={() => setStage(cleaned ? "preview" : "cleaned")}>
-              {cleaned ? copy.restart : copy.clean}
+              {/* Both labels share one cell, so the button keeps its width and its place under the pointer. */}
+              <span className="hero-swap">
+                <span data-off={cleaned || undefined}>{copy.clean}</span>
+                <span data-off={!cleaned || undefined}>{copy.restart}</span>
+              </span>
             </Button>
           </div>
         </div>

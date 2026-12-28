@@ -31,10 +31,14 @@ export function useScene(box: RefObject<HTMLElement | null>) {
     if (!element) return
     let onScreen = false
     const update = () => setVisible(onScreen && document.visibilityState === "visible")
-    const screen = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting
-      update()
-    })
+    // One pixel in: a box that only touches the edge of the screen counts as intersecting.
+    const screen = new IntersectionObserver(
+      ([entry]) => {
+        onScreen = entry.isIntersecting
+        update()
+      },
+      { rootMargin: "-1px 0px" },
+    )
     const approach = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return

@@ -42,7 +42,7 @@ rounded:
 
 # Design System: Faxina Site (Base Constitution)
 
-> **Status:** Seeded directly from Faxina v0.10.0 (`../faxina/DESIGN.md` and `crates/app/src/theme.rs`). During Phase 1 (Art Direction), the build agent finalizes web typography, 3D lighting/materials, and section architecture, then updates this file via `impeccable` (`document`).
+> **Status:** Seeded from Faxina v0.10.0 (`../faxina/DESIGN.md` and `crates/app/src/theme.rs`) and updated on 2026-12-28 with the system as built.
 
 ## Thesis
 
@@ -93,13 +93,13 @@ Defined in `src/styles/global.css` as CSS custom properties and Tailwind v4 `@th
 ## Typography
 
 - Self-hosted via `@fontsource*` or local font files only (zero Google Fonts CDN calls to honor Faxina's privacy posture).
-- **Commissioner** for everything that is read, **Cascadia Mono** for code (approved by the owner on 2026-12-28 over Archivo + JetBrains Mono and Mona Sans + Geist Mono). Commissioner is the closest to the app's Segoe UI. Display: weight 600, `-0.025em` tracking, `1.04` line height, at most `4.5rem`.
+- **Commissioner** for everything that is read, **Cascadia Mono** for code (approved by the owner on 2026-12-28 over Archivo + JetBrains Mono and Mona Sans + Geist Mono). Commissioner is the closest to the app's Segoe UI. The demo window alone uses the system font, as the app does. Display: weight 600, `-0.025em` tracking, `1.04` line height, at most `4.5rem`.
 - **Mandatory numeric rule:** All sizes in GB/MB, versions, dates, and counts use `tabular-nums` (`font-variant-numeric: tabular-nums`), right-aligned in lists/tables. One approved exception: the label of the download button uses proportional digits, because Commissioner's tabular "1" splits the version at that size.
 - Monospace exclusively for paths (`%APPDATA%\dev.faxina.app`), CLI commands (`faxina simulate`), SHA-256 hashes, and `gh attestation verify`.
 
 ## Shape & Surfaces
 
-- Base radius: `8px` (`--radius`), `6px` small, `4px` xs.
+- Base radius: `8px` (`--radius`), `6px` small, `4px` xs. Inside the demo window, the app's own small parts keep their real radii (2 to 7px), and swatches use 2px.
 - **Border OR shadow — never both.** Prefer crisp 1px borders (`--border`) and hairline dividers (`--divider`) over drop shadows.
 - Lists are ruled rows with dividers, not repetitive card grids. Never nest cards inside cards.
 - One clear blue primary button per screen/section viewport.
@@ -116,6 +116,27 @@ Defined in `src/styles/global.css` as CSS custom properties and Tailwind v4 `@th
 - Modals/dialogs: `scale(0.97) -> 1` + opacity (`~220ms`), exit slightly faster than enter. Never `scale(0)`.
 - Keyboard-triggered actions (like `Ctrl+K` demo or instant tab jumps): zero sluggish animation.
 - `prefers-reduced-motion: reduce`: drop spatial/3D motion cleanly; keep color and opacity transitions only; provide static high-res renders for 3D views.
+
+## The 3D Drive
+
+One model, `src/components/hero/DiskScene.tsx`, tells the whole story. It is the app's disk bar with depth, true to scale: 19 × 5 × 5 blocks stand for 475 GB, and the blue pieces have the volume of the items they name.
+
+- Story values: 0 closed, 1 scanned, 2 open for review, 3 gathered for the question, 4 cleaned, 5 the camera steps back. The hero plays 0 → 2 once, and on to 4 when the visitor asks; in "How a cleanup runs" the page scroll sets the value, forwards and backwards. Nothing loops.
+- The scan is a thin outline that crosses the drive, with no glow. A piece turns blue only after it passes, and leaves only after the visitor confirms. What stays behind is blue too: that is the space that came back.
+- Under 1024 px the story keeps the drive in a strip of 34% of the screen, above the text, and the names of the pieces lose their sizes: the list below has them.
+- `src/components/three/use-scene.ts` owns the life of a scene: it loads near the screen, draws only while the box and the tab are visible, and gives way to a still with reduced motion, no WebGL, a lost context or no JavaScript. Pixel ratio stops at 1.5.
+- Stills and social cards are photographs of this scene (`scripts/capture-hero.mjs`, `scripts/capture-og.mjs`). The story has four per theme and width: scanned, preview, confirm, cleaned. Take them again after changing the model, the light or the sample.
+
+## Page Structure
+
+Hero, how a cleanup runs, demo window, what it looks for, Explore with History and Checkup, what it will not do with the read-only command line, download, footer. Section headings are plain statements with no label above them. Every section is static HTML; React islands add the 3D, the demo, the copy buttons and the live release.
+
+- **Sample drive:** every number on the page comes from one invented 475 GB drive (`disk-model.ts`, `demo-state.ts`, `sample-folders.ts`). Change them together. Wherever it appears, it is labelled as sample data.
+- **Demo window:** follows the app's own selection rules and text, and never reads the visitor's computer.
+- **Risk:** always in words. Amber and red only support the word.
+- **Code in a sentence:** written between backticks in the copy, set by `InlineText.tsx`. A path breaks only after a backslash.
+- **High contrast:** what is drawn only with color (bars, map, swatches) keeps its own color and gets an edge.
+- **Command line block:** monospace, 1px border, a copy button that says when the copy worked or was refused.
 
 ## Hard Don'ts (Carried Over from Faxina v0.10.0 + Impeccable)
 

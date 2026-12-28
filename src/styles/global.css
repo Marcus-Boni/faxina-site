@@ -196,6 +196,7 @@
   .hero-main {
     flex: 1;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(19rem, 1fr) auto;
   }
 
@@ -243,9 +244,14 @@
     transition: opacity 400ms var(--ease-out);
   }
 
-  [data-scene]:not([data-scene="ready"]) > .hero-canvas,
+  [data-scene]:not([data-scene="ready"]) > .hero-canvas {
+    opacity: 0;
+  }
+
+  /* The live drive fades in over the picture, which leaves only once it is covered. */
   .hero-stage[data-scene="ready"] .hero-still {
     opacity: 0;
+    transition: opacity 0s 400ms;
   }
 
   /* One of eight renders applies: theme, story state and screen shape. Hidden ones never load. */
@@ -337,11 +343,11 @@
         top: 0.25rem;
         left: 0;
         width: 1px;
-        height: 2rem;
+        height: 3rem;
       }
 
       > span {
-        top: 2.5rem;
+        top: 3.25rem;
         left: 0;
         translate: -50% 0;
         text-align: center;
@@ -462,6 +468,18 @@
     font-variant-numeric: tabular-nums;
     transition: opacity 200ms var(--ease-out);
 
+    .hero-swap {
+      display: grid;
+
+      > span {
+        grid-area: 1 / 1;
+      }
+
+      > [data-off] {
+        visibility: hidden;
+      }
+    }
+
     &[data-live="false"] {
       visibility: hidden;
       opacity: 0;
@@ -525,6 +543,10 @@
       .hero-stage {
         margin-left: 45%;
       }
+
+      .hero-copy .hero-lead {
+        max-width: 25em;
+      }
     }
 
     .hero-label {
@@ -556,5 +578,51 @@
     .hero-still {
       transition: none;
     }
+  }
+}
+
+/* Windows high contrast replaces every background. What is drawn only with color keeps its own, with an edge. */
+@media (forced-colors: active) {
+  .hero-bar,
+  .app-bar,
+  .app-share,
+  .months i,
+  .map li > *,
+  .app-check input {
+    border: 1px solid CanvasText;
+  }
+
+  .hero-bar,
+  .hero-bar > *,
+  .app-bar,
+  .app-bar i,
+  .app-share,
+  .app-share i,
+  .app-drive dt i,
+  .months i,
+  .map li > *,
+  .map i,
+  .app-check input:is(:checked, :indeterminate),
+  [data-swatch]::before {
+    forced-color-adjust: none;
+  }
+
+  .map li > * {
+    color: var(--foreground);
+  }
+
+  .map [data-kind="loose"] > * {
+    background: var(--background);
+  }
+
+  .map [data-kind="whole"] > * {
+    color: var(--primary-foreground);
+  }
+
+  .app-side button[aria-current],
+  .app-segments button[aria-pressed="true"] {
+    forced-color-adjust: none;
+    background: Highlight !important;
+    color: HighlightText !important;
   }
 }
