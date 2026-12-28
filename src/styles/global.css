@@ -4,6 +4,7 @@
 @import "@fontsource-variable/commissioner";
 @import "@fontsource-variable/cascadia-mono";
 @import "./sections.css";
+@import "./demo.css";
 
 @custom-variant dark (&:is(.dark *));
 

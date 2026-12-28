@@ -2,7 +2,9 @@
 import { Image } from "astro:assets"
 import cleanupLight from "@/assets/app/cleanup-light.png"
 import cleanupDark from "@/assets/app/limpeza-dark.png"
-import type { Locale } from "@/i18n/config"
+import { DemoWindow } from "@/components/demo/DemoWindow"
+import { withBase, type Locale } from "@/i18n/config"
+import { DEMO_COPY } from "@/i18n/demo"
 import { SITE_COPY } from "@/i18n/site"
 
 interface Props {
@@ -10,14 +12,15 @@ interface Props {
 }
 
 const { locale } = Astro.props
-const copy = SITE_COPY[locale].demo
+const { demo: copy, history } = SITE_COPY[locale]
 // The app was captured once per language, each in its own theme.
 const shot = locale === "en" ? cleanupLight : cleanupDark
 ---
 
 <section class="demo page-gutter" aria-labelledby="demo-title">
   <h2 id="demo-title">{copy.title}</h2>
-  <figure>
+  <DemoWindow client:visible locale={locale} copy={DEMO_COPY[locale]} months={history.months} icon={withBase("brand/icon-small.svg")} />
+  <figure class="demo-shot">
     <Image src={shot} alt={copy.shotAlt} widths={[720, 1080, 1620, 2160]} sizes="(width >= 80rem) 72rem, 92vw" />
     <figcaption>{copy.shotCaption}</figcaption>
   </figure>

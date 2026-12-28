@@ -3,6 +3,9 @@ import { sizeFormatter } from "@/components/hero/size"
 import type { Locale } from "@/i18n/config"
 import { HERO_COPY } from "@/i18n/hero"
 import { SITE_COPY } from "@/i18n/site"
+import { ITEMS } from "@/components/demo/demo-state"
+import { LOCAL, LOOSE } from "@/lib/sample-folders"
+import { layouts, mapStyle } from "@/lib/squarify"
 
 interface Props {
   locale: Locale
@@ -13,14 +16,16 @@ const { explore, history, checkup } = SITE_COPY[locale]
 const { upTo } = HERO_COPY[locale]
 const size = sizeFormatter(locale, upTo)
 
-/** AppData\Local in the app's sample scan, laid out by the app's own treemap (crates/app/src/map.rs). */
-const blocks = [
-  { name: "Docker", gb: 68, clean: 0, wide: [0, 0, 65.38, 100], narrow: [0, 0, 100, 65.38] },
-  { name: explore.loose, gb: 14, clean: 0, wide: [65.38, 0, 34.62, 38.89], narrow: [0, 65.38, 38.89, 34.62], loose: true },
-  { name: "Temp", gb: 12.4, clean: 12.4, wide: [65.38, 38.89, 19.51, 61.11], narrow: [38.89, 65.38, 34.44, 34.62] },
-  { name: "Microsoft", gb: 9.6, clean: 5.5, wide: [84.89, 38.89, 15.11, 61.11], narrow: [73.33, 65.38, 26.67, 34.62] },
-]
-const place = (key: string, box: number[]) => ["x", "y", "w", "h"].map((side, i) => `--${key}${side}:${box[i]}`).join(";")
+/** AppData\Local on the sample drive, laid out by the app's own treemap. */
+const folders = LOCAL.children!
+const { wide, narrow } = layouts(folders.map((folder) => folder.gb))
+const blocks = folders.map(({ name, gb, items = [] }, i) => ({
+  name: name === LOOSE ? explore.loose : name,
+  gb,
+  clean: ITEMS.reduce((total, item) => total + ((items as readonly string[]).includes(item.id) ? item.gb : 0), 0),
+  loose: name === LOOSE,
+  style: mapStyle(wide[i], narrow[i]),
+}))
 const largestMonth = Math.max(...history.months.map((month) => month.gb))
 ---
 
@@ -37,9 +42,9 @@ const largestMonth = Math.max(...history.months.map((month) => month.gb))
     </figcaption>
     <ul class="map" aria-label={`${explore.mapLabel} C:\\Users\\ana\\AppData\\Local`}>
       {
-        blocks.map(({ name, gb, clean, wide, narrow, loose }) => (
+        blocks.map(({ name, gb, clean, loose, style }) => (
           <li
-            style={`${place("w", wide)};${place("n", narrow)}`}
+            style={style}
             data-kind={loose ? "loose" : clean === gb ? "whole" : "part"}
           >
             <div>
