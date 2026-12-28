@@ -6,11 +6,26 @@
 @import "./sections.css";
 @import "./demo.css";
 
+/* Stands in while Commissioner loads where there is no Segoe UI, at the same width, so no line breaks elsewhere
+   when it arrives. Roboto, on Android, already has that width. */
+@font-face {
+  font-family: "Commissioner Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Arimo");
+  size-adjust: 99%;
+}
+
+@font-face {
+  font-family: "Commissioner Fallback";
+  font-weight: 500 900;
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("Arimo Bold");
+  size-adjust: 93.5%;
+}
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
-  --font-sans: "Commissioner Variable", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Commissioner Variable", "Segoe UI", "Commissioner Fallback", system-ui, sans-serif;
   --font-mono: "Cascadia Mono Variable", ui-monospace, "Cascadia Code", Menlo, monospace;
 
   --color-background: var(--background);

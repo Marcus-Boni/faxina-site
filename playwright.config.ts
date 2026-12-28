@@ -12,18 +12,21 @@ const chromium = {
   },
 }
 
+// GitHub's machines have no graphics card: the 3D runs in software, a few frames per second.
+const ci = Boolean(process.env.CI)
+
 const viewport = { width: 1440, height: 900 }
 
 export default defineConfig({
   testDir: "tests",
   testMatch: "**/*.spec.ts",
   outputDir: "qa/results",
-  workers: 3,
-  forbidOnly: Boolean(process.env.CI),
-  retries: process.env.CI ? 2 : 0,
+  workers: ci ? 2 : 3,
+  forbidOnly: ci,
+  retries: ci ? 1 : 0,
   fullyParallel: true,
-  timeout: 60_000,
-  expect: { timeout: 15_000 },
+  timeout: ci ? 180_000 : 60_000,
+  expect: { timeout: ci ? 60_000 : 15_000 },
   use: { baseURL: "http://localhost:4321" },
   projects: [
     { name: "desktop", use: { ...chromium, viewport } },
@@ -35,7 +38,14 @@ export default defineConfig({
         hasTouch: true,
       },
     },
-    { name: "firefox", use: { ...devices["Desktop Firefox"], viewport } },
+    {
+      name: "firefox",
+      use: {
+        ...devices["Desktop Firefox"],
+        viewport,
+        launchOptions: { firefoxUserPrefs: ci ? { "webgl.force-enabled": true } : {} },
+      },
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"], viewport } },
   ],
   webServer: {
