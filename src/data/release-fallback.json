@@ -1,15 +1,15 @@
 {
-  "tag": "v0.10.0",
-  "version": "0.10.0",
-  "name": "Faxina v0.10.0",
-  "publishedAt": "2026-12-28T17:29:56Z",
-  "releaseUrl": "https://github.com/Marcus-Boni/faxina/releases/tag/v0.10.0",
-  "assetName": "faxina-v0.10.0-windows-x64.zip",
-  "assetSizeBytes": 18048448,
-  "downloadUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.10.0/faxina-v0.10.0-windows-x64.zip",
-  "zipUrl": null,
-  "sha256": "a621c869c3ae31bb26d26b636e66371ba60a5e55dc1d2557f0013e075988802f",
-  "checksumsUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.10.0/SHA256SUMS",
-  "attestationCommand": "gh attestation verify faxina-v0.10.0-windows-x64.zip --repo Marcus-Boni/faxina",
-  "notes": "To update, close Faxina and extract the new ZIP. Your settings and cleanup history stay in your Windows profile.\n\n### Added\n\n- An empty Clean up list has a button that opens Explore.\n\n### Changed\n\n- New icon: the same broom, now solid, with its own drawing for small sizes, so it stays readable in the taskbar and in the Start menu. In the sidebar, Clean up has an icon of its own instead of repeating the broom.\n- After a cleanup, the space you got back stays blue on the drive bar, apart from what was already free.\n- The delete button and its confirmation say \"up to\", since the size is an estimate.\n- When something is left over, Retry what is left is the main button of the report.\n- Quick, Same as last and the space goal share one line in Clean up, and stay in sight while you scroll.\n\n### Fixed\n\n- With nothing to clean, the footer no longer asks you to select items."
+  "tag": "v0.11.0",
+  "version": "0.11.0",
+  "name": "Faxina v0.11.0",
+  "publishedAt": "2026-12-29T02:00:13Z",
+  "releaseUrl": "https://github.com/Marcus-Boni/faxina/releases/tag/v0.11.0",
+  "assetName": "faxina-v0.11.0-windows-x64-setup.exe",
+  "assetSizeBytes": 14766593,
+  "downloadUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.11.0/faxina-v0.11.0-windows-x64-setup.exe",
+  "zipUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.11.0/faxina-v0.11.0-windows-x64.zip",
+  "sha256": "149446dc83a074a738cd3847e6253ffec9c8566bd21ce807ea053123c5e2bf10",
+  "checksumsUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.11.0/SHA256SUMS",
+  "attestationCommand": "gh attestation verify faxina-v0.11.0-windows-x64-setup.exe --repo Marcus-Boni/faxina",
+  "notes": "To update, close Faxina and open the installer. Your settings and cleanup history stay in your Windows profile. If you used the ZIP, delete its old folder afterwards.\n\n### Added\n\n- An installer, `faxina-v0.11.0-windows-x64-setup.exe`: it needs no administrator, creates the Start menu shortcut and shows Faxina in Windows' list of installed apps. The ZIP is still there, for using Faxina without installing."
 }

@@ -161,11 +161,11 @@ test("a release that carries the ZIP of another version is refused", () => {
 
 test("fallback release snapshot is valid and formatBytes formats per locale", () => {
   const fallback = getFallbackRelease()
-  assert.equal(fallback.tag, "v0.10.0")
+  assert.equal(fallback.tag, "v0.11.0")
   assert.equal(fallback.source, "fallback")
   assert.equal(isTrustedReleaseUrl(fallback.downloadUrl), true)
-  assert.match(formatBytes(fallback.assetSizeBytes, "en"), /17\.2 MB/)
-  assert.match(formatBytes(fallback.assetSizeBytes, "pt-br"), /17,2 MB/)
+  assert.match(formatBytes(fallback.assetSizeBytes, "en"), /14\.1 MB/)
+  assert.match(formatBytes(fallback.assetSizeBytes, "pt-br"), /14,1 MB/)
 })
 
 test("release date is the same in every time zone", () => {

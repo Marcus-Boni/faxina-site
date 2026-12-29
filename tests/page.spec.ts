@@ -28,53 +28,53 @@ const read = (page: Page, chapter: string) =>
   })
 
 test("every download point follows a newer release", async ({ page }) => {
-  await answer(page, release("v0.11.0"))
+  await answer(page, release("v99.0.0"))
   await page.goto("/")
   const section = page.locator("#download")
   await section.scrollIntoViewIfNeeded()
-  await expect(page.getByTestId("version")).toHaveText("0.11.0")
-  await expect(page.getByTestId("download")).toContainText("v0.11.0")
-  await expect(section.locator(`a[href="${RELEASES}/download/v0.11.0/faxina-v0.11.0-windows-x64.zip"]`)).toHaveCount(2)
-  await expect(section.locator(`a[href="${RELEASES}/download/v0.11.0/SHA256SUMS"]`)).toBeVisible()
-  await expect(section.locator(`a[href="${RELEASES}/tag/v0.11.0"]`)).toBeVisible()
+  await expect(page.getByTestId("version")).toHaveText("99.0.0")
+  await expect(page.getByTestId("download")).toContainText("v99.0.0")
+  await expect(section.locator(`a[href="${RELEASES}/download/v99.0.0/faxina-v99.0.0-windows-x64.zip"]`)).toHaveCount(2)
+  await expect(section.locator(`a[href="${RELEASES}/download/v99.0.0/SHA256SUMS"]`)).toBeVisible()
+  await expect(section.locator(`a[href="${RELEASES}/tag/v99.0.0"]`)).toBeVisible()
   await expect(section.locator(".command code")).toHaveText(
-    "gh attestation verify faxina-v0.11.0-windows-x64.zip --repo Marcus-Boni/faxina",
+    "gh attestation verify faxina-v99.0.0-windows-x64.zip --repo Marcus-Boni/faxina",
   )
   await expect(section).toContainText("20.0 MB")
   // Nothing on screen still points to the release of the build.
   const links = await page.locator('a[href*="/releases/"]').evaluateAll((all: HTMLAnchorElement[]) => all.map((a) => a.href))
-  expect(links.filter((href) => /\/v\d/.test(href) && !href.includes("v0.11.0"))).toEqual([])
+  expect(links.filter((href) => /\/v\d/.test(href) && !href.includes("v99.0.0"))).toEqual([])
 })
 
 test("a release with an installer offers it first, and the ZIP after", async ({ page }) => {
-  const next = release("v0.11.0")
-  const name = "faxina-v0.11.0-windows-x64-setup.exe"
-  next.assets.push({ name, size: 12 * 1024 * 1024, browser_download_url: `${RELEASES}/download/v0.11.0/${name}` })
+  const next = release("v99.0.0")
+  const name = "faxina-v99.0.0-windows-x64-setup.exe"
+  next.assets.push({ name, size: 12 * 1024 * 1024, browser_download_url: `${RELEASES}/download/v99.0.0/${name}` })
   await answer(page, next)
   await page.goto("/")
-  await expect(page.getByTestId("download")).toHaveAttribute("href", `${RELEASES}/download/v0.11.0/${name}`)
+  await expect(page.getByTestId("download")).toHaveAttribute("href", `${RELEASES}/download/v99.0.0/${name}`)
   await expect(page.getByText("Installer, no administrator needed")).toBeVisible()
   const section = page.locator("#download")
   await section.scrollIntoViewIfNeeded()
   await expect(section.locator(`a[href$="${name}"]`)).toHaveCount(2)
   await expect(section.getByRole("link", { name: "Use it without installing (ZIP)" })).toHaveAttribute(
     "href",
-    `${RELEASES}/download/v0.11.0/faxina-v0.11.0-windows-x64.zip`,
+    `${RELEASES}/download/v99.0.0/faxina-v99.0.0-windows-x64.zip`,
   )
   await expect(section).toContainText("12.0 MB")
   await expect(section).not.toContainText("There is no installer")
 })
 
 test("links that point outside the project never reach the page", async ({ page }) => {
-  await answer(page, release("v0.11.0", "https://github.com.example.org/Marcus-Boni/faxina/releases"))
+  await answer(page, release("v99.0.0", "https://github.com.example.org/Marcus-Boni/faxina/releases"))
   await page.goto("/")
   const section = page.locator("#download")
   await section.scrollIntoViewIfNeeded()
-  await expect(page.getByTestId("version")).toHaveText("0.11.0")
+  await expect(page.getByTestId("version")).toHaveText("99.0.0")
   // The address is rebuilt inside the project, and the checksums that cannot be trusted are left out.
   await expect(section.locator("a").first()).toHaveAttribute(
     "href",
-    `${RELEASES}/download/v0.11.0/faxina-v0.11.0-windows-x64.zip`,
+    `${RELEASES}/download/v99.0.0/faxina-v99.0.0-windows-x64.zip`,
   )
   await expect(section.getByText("SHA256SUMS")).toHaveCount(0)
   expect(await page.content()).not.toContain("example.org")
@@ -83,11 +83,11 @@ test("links that point outside the project never reach the page", async ({ page 
 test("the command is copied exactly as it is shown", async ({ page, context, browserName }) => {
   test.skip(browserName !== "chromium", "Only Chromium lets a test read the clipboard")
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
-  await answer(page, release("v0.11.0"))
+  await answer(page, release("v99.0.0"))
   await page.goto("/pt-br/")
   const command = page.locator("#download .command")
   await command.scrollIntoViewIfNeeded()
-  await expect(command.locator("code")).toContainText("v0.11.0")
+  await expect(command.locator("code")).toContainText("v99.0.0")
   await command.getByRole("button").click()
   await expect(command.getByRole("status")).toHaveText("Copiado")
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await command.locator("code").innerText())

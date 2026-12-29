@@ -2,16 +2,16 @@ import { expect, test, type Page } from "@playwright/test"
 
 const LATEST = "https://api.github.com/repos/Marcus-Boni/faxina/releases/latest"
 const BASE = "https://github.com/Marcus-Boni/faxina/releases"
-const NAME = "faxina-v0.11.0-windows-x64.zip"
+const NAME = "faxina-v99.0.0-windows-x64.zip"
 const NEWER = {
-  tag_name: "v0.11.0",
-  html_url: `${BASE}/tag/v0.11.0`,
+  tag_name: "v99.0.0",
+  html_url: `${BASE}/tag/v99.0.0`,
   draft: false,
   prerelease: false,
   published_at: "2027-01-15T12:00:00Z",
   assets: [
-    { name: NAME, size: 20 * 1024 * 1024, browser_download_url: `${BASE}/download/v0.11.0/${NAME}` },
-    { name: "SHA256SUMS", size: 100, browser_download_url: `${BASE}/download/v0.11.0/SHA256SUMS` },
+    { name: NAME, size: 20 * 1024 * 1024, browser_download_url: `${BASE}/download/v99.0.0/${NAME}` },
+    { name: "SHA256SUMS", size: 100, browser_download_url: `${BASE}/download/v99.0.0/SHA256SUMS` },
   ],
 }
 const answer = (page: Page) => page.route("https://api.github.com/**", (route) => route.fulfill({ json: NEWER }))
@@ -80,9 +80,9 @@ test("a newer release changes the page without moving it", async ({ page, browse
   })
   await page.goto("/")
   const button = page.locator(".hero-main").getByRole("link", { name: /Download v/ })
-  await expect(button).not.toContainText("v0.11.0")
+  await expect(button).not.toContainText("v99.0.0")
   release()
-  await expect(button).toContainText("v0.11.0")
+  await expect(button).toContainText("v99.0.0")
   await page.locator("#download").scrollIntoViewIfNeeded()
   await expect(page.locator("#download")).toContainText(`gh attestation verify ${NAME}`)
   expect(await page.evaluate(() => (window as typeof window & { shift: number }).shift)).toBeLessThan(0.05)
