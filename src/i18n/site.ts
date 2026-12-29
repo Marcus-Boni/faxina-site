@@ -43,6 +43,8 @@ export interface SiteCopy {
   download: {
     title: string
     lead: string
+    leadInstaller: string
+    zip: string
     button: string
     version: string
     file: string
@@ -54,6 +56,7 @@ export interface SiteCopy {
     unsignedTitle: string
     unsigned: string
     remove: string
+    removeInstaller: string
   }
   copy: { idle: string; done: string; failed: string }
   footer: { license: string; source: string; releases: string; notices: string; privacy: string }
@@ -203,6 +206,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     download: {
       title: "Download Faxina",
       lead: "Extract the ZIP and open `faxina.exe`. There is no installer.",
+      leadInstaller: "Open the file and Faxina is ready, with a Start menu shortcut. It needs no administrator.",
+      zip: "Use it without installing (ZIP)",
       button: "Download {tag} for Windows",
       version: "Version",
       file: "File",
@@ -214,6 +219,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       unsignedTitle: "Windows may show a warning",
       unsigned: "The program is not code-signed, so SmartScreen may warn you the first time. With the GitHub CLI, you can check that the file came from this repository:",
       remove: "To remove Faxina, delete the extracted folder and `%APPDATA%\\dev.faxina.app`, where the settings, the cleanup records and the history are. The graphics cache in `%LOCALAPPDATA%\\rune\\pipeline-cache` is small and shared with other apps made with Rune.",
+      removeInstaller: "To remove Faxina, uninstall it in Windows Settings and delete `%APPDATA%\\dev.faxina.app`, where the settings, the cleanup records and the history are. The graphics cache in `%LOCALAPPDATA%\\rune\\pipeline-cache` is small and shared with other apps made with Rune.",
     },
     copy: { idle: "Copy", done: "Copied", failed: "Select and copy" },
     footer: {
@@ -367,6 +373,8 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
     download: {
       title: "Baixe o Faxina",
       lead: "Extraia o ZIP e abra o `faxina.exe`. Não há instalador.",
+      leadInstaller: "Abra o arquivo e o Faxina fica pronto, com atalho no Menu Iniciar. Não precisa de administrador.",
+      zip: "Usar sem instalar (ZIP)",
       button: "Baixar {tag} para Windows",
       version: "Versão",
       file: "Arquivo",
@@ -378,6 +386,7 @@ export const SITE_COPY: Record<Locale, SiteCopy> = {
       unsignedTitle: "O Windows pode mostrar um aviso",
       unsigned: "O programa não tem assinatura digital, então o SmartScreen pode avisar na primeira vez. Com o GitHub CLI, dá para conferir que o arquivo veio deste repositório:",
       remove: "Para remover o Faxina, apague a pasta extraída e a `%APPDATA%\\dev.faxina.app`, onde ficam os ajustes, os registros das limpezas e o histórico. O cache gráfico em `%LOCALAPPDATA%\\rune\\pipeline-cache` é pequeno e dividido com outros aplicativos feitos com o Rune.",
+      removeInstaller: "Para remover o Faxina, desinstale nas Configurações do Windows e apague a `%APPDATA%\\dev.faxina.app`, onde ficam os ajustes, os registros das limpezas e o histórico. O cache gráfico em `%LOCALAPPDATA%\\rune\\pipeline-cache` é pequeno e dividido com outros aplicativos feitos com o Rune.",
     },
     copy: { idle: "Copiar", done: "Copiado", failed: "Selecione e copie" },
     footer: {

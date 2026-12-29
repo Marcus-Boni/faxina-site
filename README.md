@@ -41,7 +41,7 @@ node scripts/capture-og.mjs                                # social cards, one p
 
 ## Automatic GitHub Release Sync
 
-Every version badge, `.zip` download link, file size, `SHA256SUMS` link, `gh attestation verify` command, and release notes reference comes automatically from `Marcus-Boni/faxina` GitHub Releases via a 3-layer strategy:
+Every version badge, installer and `.zip` download links, file size, `SHA256SUMS` link, `gh attestation verify` command, and release notes reference comes automatically from `Marcus-Boni/faxina` GitHub Releases via a 3-layer strategy:
 
 1. **Build-time fetch (`src/lib/release.ts`):** `getLatestRelease()` queries `https://api.github.com/repos/Marcus-Boni/faxina/releases/latest` during `astro build` (using `GITHUB_TOKEN` when available in CI), enforces strict stable SemVer (`vX.Y.Z`, rejecting drafts and prereleases) and a strict `https://github.com/Marcus-Boni/faxina/releases/` URL allowlist, and falls back to `src/data/release-fallback.json` if offline or rate-limited.
 2. **Client-side live revalidation (`src/lib/release-client.ts`):** `useLatestRelease(initialRelease)` quietly checks the exact same GitHub Releases endpoint in the browser (cached 15 minutes in `sessionStorage`, zero layout shift) so visitors see a newly published version immediately even before the next static deploy.

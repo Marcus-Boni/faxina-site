@@ -46,6 +46,25 @@ test("every download point follows a newer release", async ({ page }) => {
   expect(links.filter((href) => /\/v\d/.test(href) && !href.includes("v0.11.0"))).toEqual([])
 })
 
+test("a release with an installer offers it first, and the ZIP after", async ({ page }) => {
+  const next = release("v0.11.0")
+  const name = "faxina-v0.11.0-windows-x64-setup.exe"
+  next.assets.push({ name, size: 12 * 1024 * 1024, browser_download_url: `${RELEASES}/download/v0.11.0/${name}` })
+  await answer(page, next)
+  await page.goto("/")
+  await expect(page.getByTestId("download")).toHaveAttribute("href", `${RELEASES}/download/v0.11.0/${name}`)
+  await expect(page.getByText("Installer, no administrator needed")).toBeVisible()
+  const section = page.locator("#download")
+  await section.scrollIntoViewIfNeeded()
+  await expect(section.locator(`a[href$="${name}"]`)).toHaveCount(2)
+  await expect(section.getByRole("link", { name: "Use it without installing (ZIP)" })).toHaveAttribute(
+    "href",
+    `${RELEASES}/download/v0.11.0/faxina-v0.11.0-windows-x64.zip`,
+  )
+  await expect(section).toContainText("12.0 MB")
+  await expect(section).not.toContainText("There is no installer")
+})
+
 test("links that point outside the project never reach the page", async ({ page }) => {
   await answer(page, release("v0.11.0", "https://github.com.example.org/Marcus-Boni/faxina/releases"))
   await page.goto("/")
@@ -210,7 +229,7 @@ test.describe("without JavaScript", () => {
       await page.goto(route)
       for (const name of headings) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
       await expect(page.locator("[data-chapter] h3").filter({ visible: true })).toHaveCount(5)
-      await expect(page.locator("#download a").first()).toHaveAttribute("href", /-windows-x64\.zip$/)
+      await expect(page.locator("#download a").first()).toHaveAttribute("href", /-windows-x64(\.zip|-setup\.exe)$/)
       await expect(page.locator(".command-copy").filter({ visible: true })).toHaveCount(0)
     })
   }

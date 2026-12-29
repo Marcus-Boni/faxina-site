@@ -7,6 +7,7 @@
   "assetName": "faxina-v0.10.0-windows-x64.zip",
   "assetSizeBytes": 18048448,
   "downloadUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.10.0/faxina-v0.10.0-windows-x64.zip",
+  "zipUrl": null,
   "sha256": "a621c869c3ae31bb26d26b636e66371ba60a5e55dc1d2557f0013e075988802f",
   "checksumsUrl": "https://github.com/Marcus-Boni/faxina/releases/download/v0.10.0/SHA256SUMS",
   "attestationCommand": "gh attestation verify faxina-v0.10.0-windows-x64.zip --repo Marcus-Boni/faxina",

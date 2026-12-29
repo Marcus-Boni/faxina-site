@@ -21,6 +21,8 @@ export interface FaxinaRelease {
   assetName: string
   assetSizeBytes: number
   downloadUrl: string
+  /** The ZIP, when the main file is the installer. Releases up to v0.10.0 have only the ZIP. */
+  zipUrl: string | null
   sha256: string | null
   checksumsUrl: string | null
   attestationCommand: string
@@ -124,11 +126,16 @@ export function parseGitHubReleasePayload(
   if (!isTrustedReleaseUrl(releaseUrl)) return null
 
   const rawAssets = Array.isArray(data.assets) ? (data.assets as GitHubReleaseAssetPayload[]) : []
-  // The file of this very version: a release with an older ZIP attached would announce one and deliver the other.
-  const assetName = `faxina-${tag}-windows-x64.zip`
-  const zipAsset = rawAssets.find((asset) => asset?.name === assetName)
-  if (!zipAsset) return null
-  const downloadUrl = `${RELEASES_PAGE_URL}/download/${tag}/${assetName}`
+  // The files of this very version: a release with an older one attached would announce one and deliver the other.
+  const zipName = `faxina-${tag}-windows-x64.zip`
+  const setupName = `faxina-${tag}-windows-x64-setup.exe`
+  const zip = rawAssets.find((asset) => asset?.name === zipName)
+  const setup = rawAssets.find((asset) => asset?.name === setupName)
+  const main = setup ?? zip
+  if (!main) return null
+  const assetName = setup ? setupName : zipName
+  const fileUrl = (name: string) => `${RELEASES_PAGE_URL}/download/${tag}/${name}`
+  const downloadUrl = fileUrl(assetName)
   if (!isTrustedReleaseUrl(downloadUrl)) return null
 
   const checksumsAsset = rawAssets.find((asset) => asset?.name === "SHA256SUMS")
@@ -140,8 +147,8 @@ export function parseGitHubReleasePayload(
       : null
 
   const assetSizeBytes =
-    typeof zipAsset.size === "number" && Number.isFinite(zipAsset.size) && zipAsset.size > 0
-      ? zipAsset.size
+    typeof main.size === "number" && Number.isFinite(main.size) && main.size > 0
+      ? main.size
       : 0
 
   return {
@@ -153,12 +160,17 @@ export function parseGitHubReleasePayload(
     assetName,
     assetSizeBytes,
     downloadUrl,
-    sha256: extractSha256(zipAsset.digest),
+    zipUrl: setup && zip ? fileUrl(zipName) : null,
+    sha256: extractSha256(main.digest),
     checksumsUrl,
     attestationCommand: `gh attestation verify ${assetName} --repo ${GITHUB_REPO}`,
     notes: typeof data.body === "string" ? data.body.trim() : "",
     source,
   }
+}
+
+export function hasInstaller(release: FaxinaRelease): boolean {
+  return release.assetName.endsWith("-setup.exe")
 }
 
 export function getFallbackRelease(): FaxinaRelease {

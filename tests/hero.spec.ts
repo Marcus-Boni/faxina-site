@@ -55,7 +55,7 @@ test("the button follows a release newer than the build", async ({ page }) => {
 test("the button keeps the build's release when GitHub fails", async ({ page }) => {
   await page.route(GITHUB_API, (route) => route.fulfill({ status: 403, json: {} }))
   const served = await (await page.request.get("/pt-br/")).text()
-  const href = served.match(/https:[^"&]+\/faxina-v\d+\.\d+\.\d+-windows-x64\.zip/)?.[0]
+  const href = served.match(/https:[^"&]+\/faxina-v\d+\.\d+\.\d+-windows-x64(?:\.zip|-setup\.exe)/)?.[0]
   expect(href).toBeTruthy()
   const answered = page.waitForResponse(GITHUB_API)
   await page.goto("/pt-br/")
@@ -69,7 +69,7 @@ test.describe("without JavaScript", () => {
 
   test("the page still downloads and shows the drive", async ({ page }) => {
     await page.goto("/")
-    await expect(page.getByTestId("download")).toHaveAttribute("href", /\/faxina-v\d+\.\d+\.\d+-windows-x64\.zip$/)
+    await expect(page.getByTestId("download")).toHaveAttribute("href", /\/faxina-v\d+\.\d+\.\d+-windows-x64(\.zip|-setup\.exe)$/)
     await expect(page.locator(".hero-control button")).toBeHidden()
     await expect(page.locator('.hero-still [data-state="preview"]').filter({ visible: true })).toHaveCount(1)
     expect((await page.locator(".hero-items").boundingBox())?.width).toBeGreaterThan(200)

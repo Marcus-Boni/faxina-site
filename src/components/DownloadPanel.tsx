@@ -5,7 +5,7 @@ import { InlineText } from "@/components/InlineText"
 import { buttonVariants } from "@/components/ui/button"
 import type { Locale } from "@/i18n/config"
 import type { SiteCopy } from "@/i18n/site"
-import { formatBytes, formatReleaseDate, type FaxinaRelease } from "@/lib/release"
+import { formatBytes, formatReleaseDate, hasInstaller, type FaxinaRelease } from "@/lib/release"
 import { useLatestRelease } from "@/lib/release-client"
 
 interface DownloadPanelProps {
@@ -20,6 +20,7 @@ export function DownloadPanel({ initialRelease, locale, copy, copyLabels }: Down
   const release = useLatestRelease(initialRelease)
   const size = formatBytes(release.assetSizeBytes, locale)
   const date = formatReleaseDate(release.publishedAt, locale)
+  const installer = hasInstaller(release)
 
   return (
     <div className="download-panel">
@@ -28,8 +29,11 @@ export function DownloadPanel({ initialRelease, locale, copy, copyLabels }: Down
           <DownloadIcon aria-hidden="true" />
           <span className="proportional-nums">{copy.button.replace("{tag}", release.tag)}</span>
         </a>
-        <p><InlineText text={copy.lead} /></p>
-        <p><InlineText text={copy.remove} /></p>
+        <p><InlineText text={installer ? copy.leadInstaller : copy.lead} /></p>
+        {release.zipUrl && (
+          <p><a href={release.zipUrl} className="text-link">{copy.zip}</a></p>
+        )}
+        <p><InlineText text={installer ? copy.removeInstaller : copy.remove} /></p>
       </div>
       <dl className="download-facts">
         <div>

@@ -23,12 +23,12 @@ Faxina is the opposite of scammy "PC booster" cleaners:
 - **Zero fear-mongering, zero fake promises:** Never claims to "speed up Windows" or "free RAM".
 - **Preview-first safety:** Always follows **Analyze → Preview (exact paths & commands) → Confirm → Clean → Report**. Nothing is deleted without showing it first.
 - **Physical truth:** Real on-disk bytes; hard links count once; estimates always say "up to" / "até".
-- **Native and quiet:** Built with Rust + Rune, portable ZIP with no installer, no background service, no system tray resident, no telemetry. Works offline; the only network request the app ever makes is a single optional check against `api.github.com/repos/Marcus-Boni/faxina/releases/latest` at startup (toggleable in Settings).
+- **Native and quiet:** Built with Rust + Rune, an installer that needs no administrator or a portable ZIP, no background service, no system tray resident, no telemetry. Works offline; the only network request the app ever makes is a single optional check against `api.github.com/repos/Marcus-Boni/faxina/releases/latest` at startup (toggleable in Settings).
 
 ## Operating Context
 
 - **App repository:** `https://github.com/Marcus-Boni/faxina` (MIT license, current latest release `v0.10.0`).
-- **Distribution:** Portable ZIP (`faxina-vX.Y.Z-windows-x64.zip`, ~17.2 MB, statically linked CRT) + `SHA256SUMS` + GitHub Build Provenance Attestation (`gh attestation verify`). No installer.
+- **Distribution:** Installer (`faxina-vX.Y.Z-windows-x64-setup.exe`, from the release after v0.10.0; per user, no administrator) and portable ZIP (`faxina-vX.Y.Z-windows-x64.zip`, ~17.2 MB, statically linked CRT) + `SHA256SUMS` + GitHub Build Provenance Attestation (`gh attestation verify`). The page offers the installer when the release has one, and the ZIP otherwise.
 - **Honest Windows caveat:** The binary is not code-signed yet, so Windows SmartScreen may show a warning on first run. The site must state this plainly and surface the `gh attestation verify` / `SHA256SUMS` verification steps.
 - **Automatic release sync on this site:** Build-time fetch (`src/lib/release.ts`) + progressive browser revalidation (`src/lib/release-client.ts`) against `https://api.github.com/repos/Marcus-Boni/faxina/releases/latest`, plus CI workflow (`.github/workflows/sync-release.yml`) for automatic rebuilds when a new release is published.
 - **Languages:** English at `/` and Brazilian Portuguese at `/pt-br/` with identical content and `hreflang` links. (Owner can flip default locale if desired.)

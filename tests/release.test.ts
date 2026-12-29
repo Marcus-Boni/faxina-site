@@ -129,6 +129,25 @@ test("parseGitHubReleasePayload rejects drafts, prereleases and untrusted hosts"
   )
 })
 
+test("the installer comes first when the release has one, and the ZIP stays on offer", () => {
+  const base = "https://github.com/Marcus-Boni/faxina/releases/download/v0.11.0/faxina-v0.11.0-windows-x64"
+  const assets = [
+    { name: "faxina-v0.11.0-windows-x64.zip", size: 1, digest: `sha256:${"a".repeat(64)}` },
+    { name: "faxina-v0.11.0-windows-x64-setup.exe", size: 2, digest: `sha256:${"b".repeat(64)}` },
+  ]
+  const read = (files: unknown) =>
+    parseGitHubReleasePayload({ tag_name: "v0.11.0", draft: false, prerelease: false, assets: files }, "github-live")
+  const both = read(assets)
+  assert.ok(both)
+  assert.equal(both.downloadUrl, `${base}-setup.exe`)
+  assert.equal(both.zipUrl, `${base}.zip`)
+  assert.equal(both.assetSizeBytes, 2)
+  assert.equal(both.sha256, "b".repeat(64))
+  assert.match(both.attestationCommand, /-setup\.exe /)
+  assert.equal(read(assets.slice(1))?.zipUrl, null)
+  assert.equal(read(assets.slice(0, 1))?.zipUrl, null)
+})
+
 test("a release that carries the ZIP of another version is refused", () => {
   const files = (zip: string) => [{ name: zip, size: 1, browser_download_url: `https://github.com/Marcus-Boni/faxina/releases/tag/v0.1.0` }]
   const release = (zip: string) =>

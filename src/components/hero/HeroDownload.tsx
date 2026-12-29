@@ -1,7 +1,7 @@
 import { DownloadIcon } from "lucide-react"
 import { cn } from "cn"
 import { buttonVariants } from "@/components/ui/button"
-import { formatBytes, formatReleaseDate, GITHUB_REPO_URL, type FaxinaRelease } from "@/lib/release"
+import { formatBytes, formatReleaseDate, GITHUB_REPO_URL, hasInstaller, type FaxinaRelease } from "@/lib/release"
 import { useLatestRelease } from "@/lib/release-client"
 import type { HeroCopy } from "@/i18n/hero"
 import type { Locale } from "@/i18n/config"
@@ -9,7 +9,7 @@ import type { Locale } from "@/i18n/config"
 interface HeroDownloadProps {
   initialRelease: FaxinaRelease
   locale: Locale
-  copy: Pick<HeroCopy, "download" | "source" | "portable" | "notes">
+  copy: Pick<HeroCopy, "download" | "source" | "portable" | "installer" | "notes">
 }
 
 /** Server-rendered with the build-time release; upgrades itself if GitHub has a newer one. */
@@ -31,7 +31,7 @@ export function HeroDownload({ initialRelease, locale, copy }: HeroDownloadProps
         </a>
       </div>
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-        <span>{copy.portable}</span>
+        <span>{hasInstaller(release) ? copy.installer : copy.portable}</span>
         {size && <span>{size}</span>}
         {date && <time dateTime={release.publishedAt}>{date}</time>}
         <a href={release.releaseUrl} className="text-foreground underline decoration-muted-foreground underline-offset-4 hover:decoration-current">

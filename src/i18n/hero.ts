@@ -12,6 +12,7 @@ export interface HeroCopy {
   download: string
   source: string
   portable: string
+  installer: string
   notes: string
   sample: string
   sampleShort: string
@@ -42,6 +43,7 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     download: "Download {tag} for Windows",
     source: "View source",
     portable: "Portable ZIP, no installer",
+    installer: "Installer, no administrator needed",
     notes: "Release notes",
     sample: "Sample data: a 475 GB drive, drawn to scale.",
     sampleShort: "Sample drive",
@@ -69,6 +71,7 @@ export const HERO_COPY: Record<Locale, HeroCopy> = {
     download: "Baixar {tag} para Windows",
     source: "Ver o código",
     portable: "ZIP portátil, sem instalador",
+    installer: "Instalador, sem administrador",
     notes: "Notas da versão",
     sample: "Dados de exemplo: um disco de 475 GB, em escala.",
     sampleShort: "Disco de exemplo",
