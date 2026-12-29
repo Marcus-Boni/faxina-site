@@ -40,11 +40,16 @@ export function StoryStage({ locale, copy, children }: StoryStageProps) {
       // Beside the text, the first move waits for the drive to be pinned: the dive is worth seeing whole.
       if (wide) tops[0] = to + (tops[0] - 0.12) * ((from - to) / 0.43)
       const told = storyAt(tops, from, to)
-      // Only a finished story hands over: with motion off the chapters are short, and the window is near before the end.
-      const after = next && told === tops.length ? [next.getBoundingClientRect().top / height - (wide ? 0.3 : 0)] : []
-      progress.current = told + storyAt(after, from, to)
-      setShot(shotAt(progress.current))
-      setFound(progress.current > 0.75) // the scan has reached the blue
+      progress.current = told
+      if (next) {
+        // The turn into the bar starts where the last chapter ends, even on a short screen, and is over while the drive is still in view.
+        const top = next.getBoundingClientRect().top / height
+        const end = to + (wide ? 0.3 : 0)
+        const start = Math.min(end + from - to, to + top - tops[tops.length - 1])
+        progress.current += storyAt([top], Math.max(start, end + 0.01), end)
+      }
+      setShot(shotAt(told))
+      setFound(told > 0.75) // the scan has reached the blue
     }
     read()
     window.addEventListener("scroll", read, { passive: true })

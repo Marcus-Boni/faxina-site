@@ -28,7 +28,6 @@
       /* The drive has just turned into a bar: the window that carries the same bar stands up from the floor. */
       @keyframes window-up {
         from {
-          opacity: 0.2;
           transform: perspective(90rem) translateY(3rem) rotateX(38deg) scale(0.82);
         }
       }

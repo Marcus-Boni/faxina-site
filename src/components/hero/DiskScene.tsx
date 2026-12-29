@@ -406,7 +406,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       const hit = ray.intersectObjects(pieces.current.children, false)[0]
       pick(hit ? pieces.current.children.indexOf(hit.object) : -1)
     }
-    const leave = () => pick(-1)
+    // A finger "leaves" as it lifts: what it tapped stays forward until the next tap.
+    const leave = (event: PointerEvent) => event.pointerType === "mouse" && pick(-1)
     canvas.addEventListener("pointermove", find)
     canvas.addEventListener("pointerdown", find)
     canvas.addEventListener("pointerleave", leave)

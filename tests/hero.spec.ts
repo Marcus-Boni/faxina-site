@@ -151,6 +151,20 @@ test.describe("live scene", () => {
     await expect.poll(async () => Math.abs((await place()).x - rest.x)).toBeLessThan(4)
   })
 
+  test("a tapped cache stays forward until the next tap", async ({ page, hasTouch }) => {
+    test.skip(!hasTouch, "needs a finger")
+    await page.goto("/")
+    await expect(page.locator(".hero-control button")).toBeVisible()
+    const canvas = page.locator(".hero-stage canvas")
+    await canvas.scrollIntoViewIfNeeded()
+    const { x, y, width, height } = (await canvas.boundingBox())!
+    await page.touchscreen.tap(x + width * 0.7, y + height * 0.55)
+    await page.waitForTimeout(300)
+    await expect(page.locator(".hero-label[data-picked]")).toHaveCount(1)
+    await page.touchscreen.tap(x + width * 0.95, y + height * 0.05)
+    await expect(page.locator(".hero-label[data-picked]")).toHaveCount(0)
+  })
+
   test("a lost WebGL context falls back to the picture and the first numbers", async ({ page }) => {
     await page.goto("/")
     await expect(page.locator('.hero-stage[data-scene="ready"]')).toBeAttached()
