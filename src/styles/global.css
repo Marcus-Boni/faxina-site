@@ -5,6 +5,7 @@
 @import "@fontsource-variable/cascadia-mono";
 @import "./sections.css";
 @import "./demo.css";
+@import "./motion.css";
 
 /* Stands in while Commissioner loads where there is no Segoe UI, at the same width, so no line breaks elsewhere
    when it arrives. Roboto, on Android, already has that width. */
@@ -242,9 +243,13 @@
     }
   }
 
-  /* The scene never takes clicks, selection or focus. */
+  /* The scenes never take selection or focus. Only the live drive of the hero answers the pointer. */
   .hero-stage {
     position: relative;
+  }
+
+  .hero-stage[data-scene="ready"] .hero-canvas {
+    pointer-events: auto;
   }
 
   .hero-stage,
@@ -283,14 +288,14 @@
     display: block;
   }
 
-  /* With motion on, the live scene opens from the closed drive. */
+  /* With motion on, the live scene builds the drive inside its empty outline. */
   [data-motion="ok"] .hero-stage:not([data-scene="off"]) .hero-still {
     [data-state="preview"] {
       display: none;
     }
 
-    html:not(.dark) & [data-theme="light"][data-state="closed"],
-    .dark & [data-theme="dark"][data-state="closed"] {
+    html:not(.dark) & [data-theme="light"][data-state="outline"],
+    .dark & [data-theme="dark"][data-state="outline"] {
       display: block;
     }
   }
@@ -301,6 +306,11 @@
     top: 0;
     left: 0;
     opacity: 0;
+
+    /* The piece under the pointer keeps its name; the others step back. */
+    .hero-stage:has([data-picked]) &:not([data-picked]) {
+      color: var(--muted-foreground);
+    }
 
     /* The leader line, from the piece to its name. */
     &::before {
@@ -543,6 +553,15 @@
 
       h1 {
         max-width: 7.8em;
+      }
+    }
+
+    /* The text column lies over the drive: only the text itself is in the way of the pointer. */
+    .hero-copy {
+      pointer-events: none;
+
+      :is(h1 > span, p, a) {
+        pointer-events: auto;
       }
     }
 

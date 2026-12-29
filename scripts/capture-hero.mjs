@@ -1,7 +1,8 @@
 // Captures the hero from a running server: node scripts/capture-hero.mjs <outDir> [route] [stage]
 // route has no leading slash (e.g. pt-br/): Git Bash rewrites arguments that start with one.
 // stage: preview (default), cleaned, or stills / story, which render the fallback images in src/assets/hero
-// and src/assets/story from the live scenes (run both again after changing the scene).
+// and src/assets/story from the live scenes (run both again after changing the scene,
+// one after the other: writing the pictures reloads every open page).
 // Every shot uses a fixed GitHub response, not the live API.
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import path from "node:path"
@@ -71,7 +72,7 @@ await Promise.all(
     await page.route("https://api.github.com/**", (r) => r.fulfill({ json: release }))
     await page.addInitScript((t) => localStorage.setItem("faxina:theme", t), theme)
     if (stage === "stills") {
-      // Stop the page's own frames once the scene is up, to photograph the drive before it opens.
+      // Stop the page's own frames once the scene is up, to photograph the outline before it fills.
       await page.addInitScript(() => {
         const raf = window.requestAnimationFrame.bind(window)
         window.requestAnimationFrame = (callback) =>
@@ -99,7 +100,7 @@ await Promise.all(
             const top = document.querySelector(`[data-chapter="${c}"]`).getBoundingClientRect().top
             window.scrollTo({ top: top + scrollY - at * innerHeight, behavior: "instant" })
           },
-          [chapter, width < 600 ? 0.4 : 0.3],
+          [chapter, width < 600 ? 0.4 : chapter === "analyze" ? 0.1 : 0.3],
         )
         await page.waitForTimeout(2_000)
         // A photo of the element may scroll the page, which moves the story.
@@ -121,7 +122,7 @@ await Promise.all(
         const file = path.join(outDir, `${state}-${theme}-${width < 600 ? "narrow" : "wide"}.webp`)
         stills.push([file, await sharp(png).webp({ quality: 82, alphaQuality: 90 }).toBuffer()])
       }
-      await still("closed")
+      await still("outline")
       await page.evaluate(() => {
         window.__freeze = false
         for (const callback of window.__held.splice(0)) requestAnimationFrame(callback)
@@ -134,7 +135,7 @@ await Promise.all(
     await page.waitForFunction(open, null, { timeout: 15_000 })
     if (stage === "cleaned") {
       await page.locator(".hero-control button").click()
-      await page.waitForTimeout(1_800) // the two clean phases last 0.9 s
+      await page.waitForTimeout(2_600) // the two clean phases last 1.7 s
     }
     await page.waitForTimeout(600) // CSS fades
     const overflow = await page.evaluate(

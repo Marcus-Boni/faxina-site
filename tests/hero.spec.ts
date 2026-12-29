@@ -130,6 +130,27 @@ test.describe("live scene", () => {
     await expectStaticHero(page, "light")
   })
 
+  test("the drive answers the pointer: a cache comes forward, a drag turns it, and it comes back", async ({ page, viewport }) => {
+    test.skip(viewport!.width < 1024, "needs a mouse and the labels")
+    await page.goto("/")
+    await expect(page.locator(".hero-control button")).toBeVisible()
+    const canvas = page.locator(".hero-stage canvas")
+    const label = page.locator('.hero-label[data-side="right"]').first()
+    const place = async () => (await label.boundingBox())!
+    const rest = await place()
+    // Just inside the piece that the label points at.
+    await page.mouse.move(rest.x - 25, rest.y + 10, { steps: 3 })
+    await expect(label).toHaveAttribute("data-picked")
+    await page.mouse.down()
+    await page.mouse.move(rest.x - 225, rest.y + 10, { steps: 5 })
+    await expect(canvas).toHaveCSS("cursor", "grabbing")
+    await expect.poll(async () => Math.abs((await place()).x - rest.x)).toBeGreaterThan(40)
+    await page.mouse.up()
+    await page.mouse.move(5, 5)
+    await expect(label).not.toHaveAttribute("data-picked")
+    await expect.poll(async () => Math.abs((await place()).x - rest.x)).toBeLessThan(4)
+  })
+
   test("a lost WebGL context falls back to the picture and the first numbers", async ({ page }) => {
     await page.goto("/")
     await expect(page.locator('.hero-stage[data-scene="ready"]')).toBeAttached()

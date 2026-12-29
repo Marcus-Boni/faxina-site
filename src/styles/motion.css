@@ -1,0 +1,111 @@
+/*
+ * What moves with the page scroll below the drive's story. Only transform, opacity and clip-path, on the browser's own
+ * scroll timeline: no script. Where the browser has no such timeline, or motion is reduced, everything is simply there.
+ * The last section ends its range on entry: the page has no scroll left to finish anything later.
+ * No `animation` shorthand here: the build folds `animation-timeline` into it, and browsers drop that whole line.
+ */
+@layer components {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) and (animation-range: entry) {
+      @keyframes title-in {
+        from {
+          clip-path: inset(0 0 100% 0);
+          transform: translateY(45%);
+        }
+        to {
+          clip-path: inset(-0.2em);
+          transform: none;
+        }
+      }
+
+      @keyframes rise-in {
+        from {
+          opacity: 0;
+          transform: translateY(1.75rem);
+        }
+      }
+
+      /* The drive has just turned into a bar: the window that carries the same bar stands up from the floor. */
+      @keyframes window-up {
+        from {
+          opacity: 0.2;
+          transform: perspective(90rem) translateY(3rem) rotateX(38deg) scale(0.82);
+        }
+      }
+
+      /* The treemap is put together block by block, as the drive was. */
+      @keyframes block-in {
+        from {
+          opacity: 0;
+          transform: perspective(40rem) translate3d(calc((var(--x) - 50) * 0.12rem), 4rem, 9rem) rotateX(-35deg);
+        }
+      }
+
+      @keyframes bar-in {
+        from {
+          background-size: 0 100%;
+        }
+      }
+
+      main > :not(.hero, .story) h2 {
+        animation-name: title-in;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 20% entry 260%;
+      }
+
+      .section-lead,
+      :is(.safety, .cli) :is(dl > div, li, .command, .cli-note),
+      .insights :is(.ruled > li, h3) {
+        animation-name: rise-in;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 140%;
+      }
+
+      .download-panel > * {
+        animation-name: rise-in;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 90%;
+      }
+
+      .app-demo {
+        transform-origin: 50% 100%;
+        animation-name: window-up;
+        animation-timing-function: linear;
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 4rem entry 58svh;
+      }
+
+      .map {
+        view-timeline: --map;
+      }
+
+      /* Blocks come in from outside the map, never from outside the page. */
+      .explore {
+        overflow-x: clip;
+      }
+
+      .map > li {
+        animation-name: block-in;
+        animation-timing-function: ease-out;
+        animation-fill-mode: both;
+        animation-timeline: --map;
+        animation-range: entry calc(25% + var(--order, 0) * 7%) entry calc(85% + var(--order, 0) * 7%);
+      }
+
+      .months i {
+        animation-name: bar-in;
+        animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+        animation-fill-mode: both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 32%;
+      }
+    }
+  }
+}

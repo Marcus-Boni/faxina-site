@@ -15,18 +15,21 @@ import {
   Object3D,
   PerspectiveCamera,
   PlaneGeometry,
+  Raycaster,
+  Vector2,
   Vector3,
   type WebGLProgramParametersWithUniforms,
 } from "three"
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js"
 import { CACHE_PIECES, DRIVE, RECLAIM_LENGTH, RUN, USED_LENGTH } from "./disk-model"
+import { BLOCKS, blockAt, CRUMBS, crumbAt, PITCH } from "./flight"
 
-/** Story position: 0 closed, 1 scanned, 2 open for review, 3 gathered to confirm, 4 half cleaned, 5 cleaned. Reversible at any point. */
-const STORY = { closed: 0, preview: 2, cleaned: 5 } as const
+/** Story position: -1 in the air, 0 closed, 1 scanned, 2 open for review, 3 gathered to confirm, 4 half cleaned, 5 cleaned, 6 seen from the side, as the app's bar. Reversible at any point. */
+const STORY = { apart: -1, closed: 0, preview: 2, cleaned: 5 } as const
 
-/** The closed drive holds still for a moment, so the eye finds it before it moves. */
-const HOLD_MS = 350
-const SECONDS = { scan: 1.5, open: 0.75, gather: 0.35, clean: 0.45 } as const
+/** The empty outline holds still for a moment, so the eye finds it before it fills. */
+const HOLD_MS = 250
+const SECONDS = { build: 2.3, scan: 1.3, open: 0.75, gather: 0.35, clean: 0.85 } as const
 /** Reviewed one by one, the pieces stand apart. To be confirmed, they stand as one. */
 const GATHERED = 0.65
 /** When each piece leaves: which half of the run, and its place in it (0..1). */
@@ -35,8 +38,6 @@ const LEAVES = CACHE_PIECES.map(({ id }) => {
   return { half, order: RUN[half].indexOf(id) / (RUN[half].length - 1) }
 })
 const GAP = 0.04
-const COLUMNS = 17
-const PITCH = USED_LENGTH / COLUMNS
 const NEVER = -100
 
 interface SceneProps {
@@ -70,10 +71,10 @@ function readToken(name: string): Color {
  * Places the lens so the whole drive fits the canvas, whatever its shape, leaving pixels for labels.
  * The angle is authored; only distance and centering are solved.
  */
-function frameDrive(width: number, height: number, left = 8, from = 0) {
+function frameDrive(width: number, height: number, left = 8, from = 0, view?: Vector3) {
   // Same breakpoint as the labels and the still renders, so the live drive lands where the picture was.
   const narrow = !matchMedia("(width >= 64rem)").matches
-  const direction = (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23)).normalize()
+  const direction = (view ?? (narrow ? new Vector3(26, 15, 21) : new Vector3(29.6, 12.4, 23))).clone().normalize()
   const gutter = Math.min(64, Math.max(20, width * 0.04)) // the page's own margin
   const pad = !narrow
     ? { top: 64, right: 164, bottom: 84, left }
@@ -133,13 +134,68 @@ function ContextGuard({ onLost }: Pick<DiskSceneProps, "onLost">) {
 /** Where the close shot starts: a few gray columns stay in view, so the slice keeps its context. */
 const CLOSE_FROM = 11.5
 
+const UP = new Vector3(0, 1, 0)
+
+/** How the shot turns (radians) and closes in at each whole story position, from 0 to 6. */
+const TURN = [0, 0, 0, -0.2, 0.26, 0, 0] as const
+const ZOOM = [1, 1, 1, 0.94, 0.9, 1, 1] as const
+function between(keys: readonly number[], at: number) {
+  const i = Math.min(keys.length - 2, Math.max(0, Math.floor(at)))
+  return keys[i] + (keys[i + 1] - keys[i]) * easeInOut(clamp01(at - i))
+}
+
+/** Dragging turns the drive. It comes back on its own, so the labels always return to where they read well. */
+function useTurn(enabled: boolean) {
+  const { gl, invalidate } = useThree()
+  const turn = useRef({ held: false, x: 0, y: 0, toX: 0, toY: 0 })
+  useEffect(() => {
+    const canvas = gl.domElement
+    if (!enabled) return
+    const t = turn.current
+    let from = { x: 0, y: 0, toX: 0, toY: 0 }
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0) return
+      t.held = true
+      from = { x: event.clientX, y: event.clientY, toX: t.x, toY: t.y }
+      canvas.setPointerCapture(event.pointerId)
+      canvas.style.cursor = "grabbing"
+    }
+    const move = (event: PointerEvent) => {
+      if (!t.held) return
+      t.toX = Math.min(0.75, Math.max(-0.42, from.toX - (event.clientX - from.x) * 0.0045))
+      t.toY = Math.min(0.3, Math.max(-0.2, from.toY + (event.clientY - from.y) * 0.003))
+      invalidate()
+    }
+    const up = () => {
+      t.held = false
+      t.toX = t.toY = 0
+      canvas.style.cursor = "grab"
+      invalidate()
+    }
+    canvas.style.cursor = "grab"
+    canvas.style.touchAction = "pan-y" // a finger still scrolls the page
+    canvas.addEventListener("pointerdown", down)
+    canvas.addEventListener("pointermove", move)
+    canvas.addEventListener("pointerup", up)
+    canvas.addEventListener("pointercancel", up)
+    return () => {
+      canvas.removeEventListener("pointerdown", down)
+      canvas.removeEventListener("pointermove", move)
+      canvas.removeEventListener("pointerup", up)
+      canvas.removeEventListener("pointercancel", up)
+    }
+  }, [enabled, gl, invalidate])
+  return turn
+}
+
 function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: boolean }) {
   const { camera, size, invalidate } = useThree()
   const pointer = useRef({ x: 0, y: 0 })
   const lean = useRef({ x: 0, y: 0 })
-  const [whole, close] = useMemo(
+  const turn = useTurn(!closeUp)
+  const [whole, close, side] = useMemo(
     // Beside the chapters the canvas touches the edge of the window: the whole drive keeps the page's margin.
-    () => [frameDrive(size.width, size.height, closeUp ? 64 : 8), frameDrive(size.width, size.height, 8, CLOSE_FROM)],
+    () => [frameDrive(size.width, size.height, closeUp ? 64 : 8), frameDrive(size.width, size.height, 8, CLOSE_FROM), frameDrive(size.width, size.height, 64, 0, new Vector3(0, 0, 1))],
     [size.width, size.height, closeUp],
   )
 
@@ -165,7 +221,24 @@ function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: bool
     const near = closeUp ? easeInOut(clamp01(at - 0.8)) * (1 - easeInOut(clamp01(at - 4))) : 0
     const target = whole.target.clone().lerp(close.target, near)
     const offset = whole.offset.clone().lerp(close.offset, near)
-    offset.applyAxisAngle(new Vector3(0, 1, 0), l.x * 0.045)
+    if (closeUp) {
+      // Down beside the scan while it reads the drive, then up again to see what it found.
+      const dive = Math.sin(Math.PI * clamp01(at)) ** 2
+      target.lerp(new Vector3(2 + clamp01(at) * (DRIVE.length - 4), 3.2, 4), dive * 0.85)
+      offset.multiplyScalar((1 - dive * 0.46) * between(ZOOM, at)).applyAxisAngle(UP, between(TURN, at) + dive * 0.3)
+      offset.y *= 1 - dive * 0.3
+      // Seen from the side, the drive is the bar at the top of the app's window, which comes next.
+      const flat = easeInOut(clamp01(at - 5))
+      target.lerp(side.target, flat)
+      const reach = offset.length() + (side.offset.length() - offset.length()) * flat
+      offset.lerp(side.offset, flat).setLength(reach)
+    }
+    const t = turn.current
+    const pull = 1 - Math.exp(-(t.held ? 14 : 3.2) * Math.min(rawDelta, 1 / 30))
+    t.x += (t.toX - t.x) * pull
+    t.y += (t.toY - t.y) * pull
+    offset.multiplyScalar(1 + Math.abs(t.x) * 0.22).applyAxisAngle(UP, l.x * 0.045 + t.x)
+    offset.y += t.y * offset.length()
     offset.y -= l.y * offset.length() * 0.025
     camera.position.copy(target).add(offset)
     const lens = camera as PerspectiveCamera
@@ -176,10 +249,12 @@ function CameraRig({ story, closeUp }: { story: RefObject<number>; closeUp: bool
     camera.lookAt(target)
     camera.updateMatrixWorld()
     if (Math.abs(pointer.current.x - l.x) + Math.abs(pointer.current.y - l.y) > 0.002) invalidate()
+    if (Math.abs(t.toX - t.x) + Math.abs(t.toY - t.y) > 0.0005) invalidate()
   })
   return null
 }
 
+const SHADE = 0.2
 /** Soft contact shadow under what occupies the drive. Empty space casts none. */
 function contactShadow(): CanvasTexture {
   const canvas = document.createElement("canvas")
@@ -197,6 +272,13 @@ function contactShadow(): CanvasTexture {
 function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, onOpen }: SceneProps & { story: RefObject<number> }) {
   const { gl, camera, size, invalidate } = useThree()
   const blocks = useRef<InstancedMesh>(null)
+  const core = useRef<Mesh>(null)
+  const crumbs = useRef<InstancedMesh>(null)
+  const shade = useRef<MeshBasicMaterial>(null)
+  const seated = useRef(false)
+  /** The piece under the pointer, and how far each one has come out to meet it. */
+  const picked = useRef(-1)
+  const lifts = useRef(CACHE_PIECES.map(() => 0))
   const pieces = useRef<Group>(null)
   const niche = useRef<Group>(null)
   const air = useRef<Mesh>(null)
@@ -221,22 +303,13 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
     }
   }, [dark])
 
-  // Only the faces the camera can reach: the rest of the 425 blocks would never be drawn.
-  const shell = useMemo(() => {
-    const cells: [number, number, number][] = []
-    for (let x = 0; x < COLUMNS; x += 1)
-      for (let y = 0; y < DRIVE.side; y += 1)
-        for (let z = 0; z < DRIVE.side; z += 1)
-          if (x === COLUMNS - 1 || y === DRIVE.side - 1 || z === DRIVE.side - 1) cells.push([x, y, z])
-    return cells
-  }, [])
-
   const geometry = useMemo(
     () => ({
       block: new RoundedBoxGeometry(PITCH - GAP, 1 - GAP, 1 - GAP, 2, 0.04),
       pieces: CACHE_PIECES.map(
         (piece) => new RoundedBoxGeometry(RECLAIM_LENGTH - 0.03, piece.height - 0.06, piece.width - 0.06, 3, 0.055),
       ),
+      crumb: new BoxGeometry(1, 1, 1),
       drive: new EdgesGeometry(new BoxGeometry(DRIVE.length, DRIVE.side, DRIVE.side)),
       air: new BoxGeometry(RECLAIM_LENGTH, DRIVE.side, DRIVE.side),
       niche: new EdgesGeometry(new BoxGeometry(RECLAIM_LENGTH, DRIVE.side, DRIVE.side)),
@@ -279,6 +352,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
     () => () => {
       geometry.block.dispose()
       geometry.pieces.forEach((piece) => piece.dispose())
+      geometry.crumb.dispose()
       geometry.drive.dispose()
       geometry.air.dispose()
       geometry.niche.dispose()
@@ -292,26 +366,56 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
   useLayoutEffect(() => {
     const instanced = blocks.current
     if (!instanced) return
-    const matrix = new Matrix4()
     const color = new Color()
-    shell.forEach(([x, y, z], i) => {
-      instanced.setMatrixAt(i, matrix.makeTranslation((x + 0.5) * PITCH, y + 0.5, z + 0.5))
+    BLOCKS.forEach(({ home }, i) => {
+      const [x, y, z] = [Math.floor(home.x / PITCH), Math.floor(home.y), Math.floor(home.z)]
       // Fixed tonal variation, as in parts from one batch.
       const shade = 1 + ((((x * 7 + y * 3 + z * 5) * 37) % 17) / 16 - 0.5) * 0.08
       instanced.setColorAt(i, color.copy(colors.used).multiplyScalar(shade))
     })
-    instanced.instanceMatrix.needsUpdate = true
     if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true
     uniforms.uInk.value.copy(colors.ink)
     dirty.current = true
     invalidate()
-  }, [shell, colors, uniforms, invalidate])
+  }, [colors, uniforms, invalidate])
 
   useEffect(() => {
     gl.shadowMap.autoUpdate = false
   }, [gl])
 
   useEffect(() => invalidate(), [target, size, invalidate])
+
+  // A piece comes out to meet the pointer, and its name answers. With a finger, a tap does it.
+  useEffect(() => {
+    if (progress) return
+    const canvas = gl.domElement
+    const ray = new Raycaster()
+    const point = new Vector2()
+    const pick = (index: number) => {
+      if (picked.current === index) return
+      picked.current = index
+      labelRefs.current.forEach((label, i) => label?.toggleAttribute("data-picked", i === index))
+      invalidate()
+    }
+    const find = (event: PointerEvent) => {
+      if (event.type === "pointermove" && (event.pointerType !== "mouse" || event.buttons)) return
+      if (story.current !== STORY.preview || !pieces.current) return pick(-1)
+      const box = canvas.getBoundingClientRect()
+      point.set(((event.clientX - box.left) / box.width) * 2 - 1, 1 - ((event.clientY - box.top) / box.height) * 2)
+      ray.setFromCamera(point, camera)
+      const hit = ray.intersectObjects(pieces.current.children, false)[0]
+      pick(hit ? pieces.current.children.indexOf(hit.object) : -1)
+    }
+    const leave = () => pick(-1)
+    canvas.addEventListener("pointermove", find)
+    canvas.addEventListener("pointerdown", find)
+    canvas.addEventListener("pointerleave", leave)
+    return () => {
+      canvas.removeEventListener("pointermove", find)
+      canvas.removeEventListener("pointerdown", find)
+      canvas.removeEventListener("pointerleave", leave)
+    }
+  }, [progress, story, gl, camera, labelRefs, invalidate])
 
   useEffect(() => {
     if (!progress) return
@@ -340,8 +444,8 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
     } else if (now !== target) {
       const forward = target > now
       const phase = forward ? Math.floor(now) : Math.ceil(now) - 1
-      const pace = [SECONDS.scan, SECONDS.open, SECONDS.gather, SECONDS.clean, SECONDS.clean][phase]
-      const step = Math.min(rawDelta, 1 / 30) / pace
+      const pace = [SECONDS.build, SECONDS.scan, SECONDS.open, SECONDS.gather, SECONDS.clean, SECONDS.clean][phase + 1]
+      const step = Math.min(rawDelta, 1 / 15) / pace
       story.current = forward ? Math.min(target, now + step) : Math.max(target, now - step)
       dirty.current = true
       invalidate()
@@ -352,8 +456,30 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       onOpen?.()
     }
 
+    lifts.current.forEach((lift, i) => {
+      const to = picked.current === i && s === STORY.preview ? 1 : 0
+      if (lift === to) return
+      const next = lift + (to - lift) * (1 - Math.exp(-14 * Math.min(rawDelta, 1 / 30)))
+      lifts.current[i] = Math.abs(to - next) < 0.004 ? to : next
+      dirty.current = true
+      invalidate()
+    })
+
     if (dirty.current) {
       dirty.current = false
+      const matrix = new Matrix4()
+      const built = clamp01(s + 1)
+      if (blocks.current && core.current && !(seated.current && built === 1)) {
+        seated.current = built === 1
+        BLOCKS.forEach((block, i) => blocks.current!.setMatrixAt(i, blockAt(block, built, matrix)))
+        blocks.current.instanceMatrix.needsUpdate = true
+        // The dark inside grows behind the blocks, never ahead of them.
+        const reach = Math.max(0.0001, clamp01((built - 0.36) / 0.64))
+        core.current.visible = built > 0.36
+        core.current.scale.x = reach
+        core.current.position.x = (USED_LENGTH * reach) / 2
+        if (shade.current) shade.current.opacity = SHADE * built
+      }
       const scanning = s > 0 && s < 1
       const scanX = easeInOut(clamp01(s)) * (USED_LENGTH + RECLAIM_LENGTH)
       // The trail outlives the line a little, so the light settles instead of cutting off.
@@ -367,20 +493,31 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       const gather = easeInOut(clamp01(s - 2))
       // The slice hides in gray until the scan reaches it: finding it is what turns it blue, at once.
       const found = clamp01(((scanX - USED_LENGTH) / RECLAIM_LENGTH) * 4 - 1.5)
+      const backs: number[] = []
+      const gones: number[] = []
       pieces.current?.children.forEach((child, i) => {
         const piece = CACHE_PIECES[i]
         const material = (child as Mesh).material as MeshStandardMaterial
         material.color.lerpColors(colors.used, colors.back, found)
         const order = i / (CACHE_PIECES.length - 1)
         const out = easeOut(staggered(open, order))
-        // Cleaning flattens each piece into the wall behind it: matter becomes room.
-        const gone = easeInOut(staggered(clamp01(s - 3 - LEAVES[i].half), LEAVES[i].order))
-        const depth = Math.max(0.0001, 1 - gone)
-        child.visible = gone < 1
-        child.scale.x = depth
         const slide = piece.slide + (GATHERED - piece.slide) * gather
-        child.position.x = USED_LENGTH + 0.03 + (RECLAIM_LENGTH / 2) * depth + slide * out * (1 - gone)
+        // The last ones to arrive when the drive is built, straight in from the free end.
+        const late = (1 - clamp01((built - 0.62 - order * 0.12) / 0.26)) ** 3
+        const back = USED_LENGTH + 0.03 + slide * out + lifts.current[i] * 0.7 + late * 9
+        backs[i] = back
+        gones[i] = staggered(clamp01(s - 3 - LEAVES[i].half), LEAVES[i].order)
+        child.visible = gones[i] === 0 && late < 1
+        child.position.x = back + RECLAIM_LENGTH / 2
       })
+      // Deleting breaks a cache into cubes that scatter and vanish: matter becomes room.
+      if (crumbs.current) {
+        crumbs.current.visible = gones.some((gone) => gone > 0 && gone < 1)
+        if (crumbs.current.visible) {
+          CRUMBS.forEach((crumb, i) => crumbs.current!.setMatrixAt(i, crumbAt(crumb, gones[crumb.piece], backs[crumb.piece], matrix)))
+          crumbs.current.instanceMatrix.needsUpdate = true
+        }
+      }
       if (niche.current) {
         niche.current.visible = s > 3
         // The space that came back: the first column, then all of it.
@@ -396,7 +533,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
     CACHE_PIECES.forEach((piece, i) => {
       const element = labelRefs.current[i]
       if (!element) return
-      const front = USED_LENGTH + RECLAIM_LENGTH + piece.slide
+      const front = USED_LENGTH + RECLAIM_LENGTH + piece.slide + lifts.current[i] * 0.7
       if (piece.label === "right") point.set(front, piece.y + piece.height / 2, piece.z)
       else point.set(front - 0.2, piece.label === "top" ? piece.y + piece.height : piece.y, piece.z + piece.width / 2)
       point.project(camera)
@@ -411,9 +548,9 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
   const middle = side / 2
   return (
     <>
-      <instancedMesh ref={blocks} args={[geometry.block, blockMaterial, shell.length]} receiveShadow frustumCulled={false} />
+      <instancedMesh ref={blocks} args={[geometry.block, blockMaterial, BLOCKS.length]} receiveShadow frustumCulled={false} />
       {/* Seen only through the joints, which keeps them dark at any distance. */}
-      <mesh position={[USED_LENGTH / 2, middle, middle]}>
+      <mesh ref={core} position={[USED_LENGTH / 2, middle, middle]}>
         <boxGeometry args={[USED_LENGTH - 0.1, side - 0.1, side - 0.1]} />
         <meshBasicMaterial color={colors.joint} />
       </mesh>
@@ -431,6 +568,10 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
           </mesh>
         ))}
       </group>
+
+      <instancedMesh ref={crumbs} args={[geometry.crumb, undefined, CRUMBS.length]} visible={false} castShadow frustumCulled={false}>
+        <meshStandardMaterial color={colors.back} roughness={0.72} />
+      </instancedMesh>
 
       <group ref={niche} visible={false} position-z={side}>
         <mesh position={[USED_LENGTH + 0.02, middle, -middle]} rotation-y={Math.PI / 2}>
@@ -462,7 +603,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
       {!dark && (
         <mesh position={[(USED_LENGTH + RECLAIM_LENGTH) / 2, -0.02, middle]} rotation-x={-Math.PI / 2}>
           <planeGeometry args={[(USED_LENGTH + RECLAIM_LENGTH) * (512 / 432), side * (192 / 112)]} />
-          <meshBasicMaterial map={shadowTexture} transparent opacity={0.2} depthWrite={false} />
+          <meshBasicMaterial ref={shade} map={shadowTexture} transparent opacity={SHADE} depthWrite={false} />
         </mesh>
       )}
     </>
@@ -472,7 +613,7 @@ function Drive({ stage = "preview", progress, story, labelRefs, dark, onReady, o
 export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps) {
   const aim = useMemo(() => new Object3D(), [])
   // The page may already be scrolled into the story when the scene arrives.
-  const [start] = useState(() => scene.progress?.current ?? STORY.closed)
+  const [start] = useState(() => scene.progress?.current ?? STORY.apart)
   const story = useRef<number>(start)
   return (
     <Canvas
@@ -482,7 +623,7 @@ export default function DiskScene({ visible, onLost, ...scene }: DiskSceneProps)
       frameloop={visible ? "demand" : "never"}
       gl={{ antialias: true, alpha: true }}
       camera={{ fov: 26, near: 1, far: 200 }}
-      style={{ pointerEvents: "none" }}
+      style={{ pointerEvents: scene.progress ? "none" : "auto" }}
     >
       <ContextGuard onLost={onLost} />
       <CameraRig story={story} closeUp={Boolean(scene.progress)} />

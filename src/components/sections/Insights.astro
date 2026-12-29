@@ -25,7 +25,7 @@ const blocks = folders.map(({ name, gb, items = [] }, i) => ({
   gb,
   clean: ITEMS.reduce((total, item) => total + ((items as readonly string[]).includes(item.id) ? item.gb : 0), 0),
   loose: name === LOOSE,
-  style: mapStyle(wide[i], narrow[i]),
+  style: { ...mapStyle(wide[i], narrow[i]), "--order": i },
 }))
 const largestMonth = Math.max(...history.months.map((month) => month.gb))
 ---

@@ -51,8 +51,10 @@ export default defineConfig({
     { name: "webkit", use: { ...devices["Desktop Safari"], viewport } },
   ],
   webServer: {
-    command: "pnpm dev",
+    // The build rewrites the CSS and the scripts: what goes live is what gets tested.
+    command: ci ? "pnpm build && pnpm preview --port 4321" : "pnpm dev",
     url: "http://localhost:4321",
+    timeout: 180_000,
     reuseExistingServer: true,
   },
 })

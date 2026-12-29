@@ -146,6 +146,32 @@ test("a page that opens in the middle of the story shows that point, not its sta
   expect(await page.evaluate(() => (window as unknown as { named: number }).named)).toBe(0)
 })
 
+test("whatever is in the middle of the screen, or at the end of the page, has finished coming in", async ({ page }) => {
+  await page.goto("/")
+  const { moving, supported, unfinished } = await page.evaluate(async () => {
+    const moving = [...document.querySelectorAll<HTMLElement>("main > :not(.hero, .story) *")].filter(
+      (element) => getComputedStyle(element).animationName.match(/-(in|up)$/),
+    )
+    const settled = (element: Element) => {
+      const { opacity, transform, clipPath } = getComputedStyle(element)
+      return opacity === "1" && /^(none|matrix\(1, 0, 0, 1, 0, 0\))$/.test(transform) && !/100%/.test(clipPath)
+    }
+    const frames = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+    const late: string[] = []
+    for (const element of moving) {
+      element.scrollIntoView({ block: element.offsetHeight > innerHeight * 0.6 ? "start" : "center", behavior: "instant" })
+      await frames()
+      if (!settled(element)) late.push(`${element.tagName}.${element.className}: ${element.textContent?.slice(0, 40)}`)
+    }
+    scrollTo({ top: document.body.scrollHeight, behavior: "instant" })
+    await frames()
+    for (const element of moving) if (!settled(element)) late.push(`end of page: ${element.textContent?.slice(0, 40)}`)
+    return { moving: moving.length, supported: CSS.supports("animation-timeline: view()"), unfinished: late }
+  })
+  expect(moving > 20).toBe(supported)
+  expect(unfinished).toEqual([])
+})
+
 test("turning motion off keeps the reader in place", async ({ page }) => {
   await page.goto("/")
   await read(page, "clean")

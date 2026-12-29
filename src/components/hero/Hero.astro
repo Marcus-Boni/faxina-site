@@ -22,7 +22,7 @@ const renders = import.meta.glob<ImageMetadata>("/src/assets/hero/*.webp", {
 })
 const render = (state: string, theme: string, shape: string) =>
   renders[`/src/assets/hero/${state}-${theme}-${shape}.webp`]
-const stills = ["preview", "closed"].flatMap((state) =>
+const stills = ["preview", "outline"].flatMap((state) =>
   ["dark", "light"].map((theme) => ({
     state,
     theme,
@@ -52,7 +52,7 @@ const stills = ["preview", "closed"].flatMap((state) =>
               width={narrow.width}
               height={narrow.height}
               alt=""
-              {...state === "closed" && theme === "dark"
+              {...state === "outline" && theme === "dark"
                 ? { fetchpriority: "high" }
                 : { loading: "lazy", decoding: "async" }}
               data-state={state}

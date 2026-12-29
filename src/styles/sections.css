@@ -300,6 +300,11 @@
       padding-top: 2.5rem;
     }
 
+    /* The dive and the flying cubes fade before they reach the text. */
+    .story-stage .hero-canvas {
+      mask-image: linear-gradient(to left, transparent, #000 5rem);
+    }
+
     [data-motion="ok"] .story-chapters article {
       min-height: 62svh;
     }
